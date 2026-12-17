@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const links = [["Anime", "/anime"], ["Manga", "/manga"], ["K-pop", "/kpop"], ["Merch", "/merch"], ["Community", "/community"], ["About", "/about"]] as const;
+const links = [["Anime", "/anime"], ["Manga", "/manga"], ["K-pop", "/kpop"], ["Merch", "/merch"], ["Events", "/events"], ["Community", "/community"], ["About", "/about"]] as const;
 
 export default function Footer() {
   return (

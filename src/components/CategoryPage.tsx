@@ -19,7 +19,7 @@ export default function CategoryPage({ category, intro }: Props) {
       <header className="page-header"><span className="eyebrow">Otaku254 / {category}</span><h1 className="page-title gradient-heading">{category}</h1><p className="page-intro">{intro}</p></header>
 
       {loading && <div className="empty-state">Loading articles…</div>}
-      {error && <p className="py-16 text-red-300">{error}</p>}
+      {error && <p className="py-16 text-red-500">{error}</p>}
       {!loading && !error && categoryPosts.length === 0 && (
         <div className="empty-state">
           No {category} articles yet. Check back soon.

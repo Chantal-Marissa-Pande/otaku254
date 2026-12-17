@@ -369,3 +369,12 @@ select {
     padding-left: env(safe-area-inset-left);
   }
 }
+
+/* Otaku AI source cards */
+.chat-sources { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-width: 100%; }
+.chat-sources a { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--otaku-border); border-radius: 12px; background: var(--otaku-surface); padding: 8px 11px; text-decoration: none; transition: border-color .15s ease; }
+.chat-sources a:hover { border-color: var(--otaku-accent); }
+.chat-sources strong { overflow: hidden; color: var(--otaku-text); font-size: 12px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.chat-sources span { color: var(--otaku-accent); font-size: 11px; font-weight: 600; }
+.chat-window-actions button:disabled { opacity: .5; }
+@media (max-width: 520px) { .chat-fab:not(.open) { width: 52px; justify-content: center; padding: 0; font-size: 20px; } .chat-fab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

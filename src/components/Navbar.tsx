@@ -301,6 +301,20 @@ export default function Navbar() {
           </Link>
 
           <Link
+            to="/events"
+            className="
+              text-gray-700
+              transition
+              hover:text-purple-600
+
+              dark:text-gray-300
+              dark:hover:text-purple-400
+            "
+          >
+            Events
+          </Link>
+
+          <Link
             to="/about"
             className="
               text-gray-700
@@ -651,6 +665,7 @@ export default function Navbar() {
               ["Manga", "/manga"],
               ["K-pop", "/kpop"],
               ["Merch", "/merch"],
+              ["Events", "/events"],
               ["Community", "/community"],
               ["About", "/about"],
             ].map(([label, path]) => (

@@ -13,10 +13,10 @@ export default function Hero() {
     <div className="hero-dots" aria-hidden="true" />
     <div className="hero-spotlight" aria-hidden="true" style={{ opacity: spotlight.visible ? 1 : 0, maskImage: mask, WebkitMaskImage: mask }} />
     <div className="hero-orb hero-orb-left" aria-hidden="true" /><div className="hero-orb hero-orb-right" aria-hidden="true" />
-    <div className="relative z-10 mx-auto max-w-4xl px-6 py-24 text-center sm:py-28">
+    <div className="relative z-10 mx-auto max-w-4xl px-6 py-16 text-center sm:py-20">
       <span className="eyebrow">🇰🇪 Kenya&apos;s fandom home</span>
       <h1 className="gradient-heading mt-5 text-6xl font-black tracking-[-0.05em] sm:text-8xl">Otaku254</h1>
-      <p className="mx-auto mt-5 max-w-2xl text-base font-medium text-[var(--otaku-muted)] sm:text-xl">Anime · Manga · K-pop — your culture, your community</p>
+      <p className="mx-auto mt-5 max-w-2xl text-base font-medium text-[var(--otaku-muted)] sm:text-xl">Anime, manga, K-pop and events for Kenyan fans. Guides, recommendations and a community that gets it.</p>
       <div className="mt-9 flex flex-wrap justify-center gap-3"><a href="#discover" className="gradient-button">Explore now</a><Link to="/community" className="secondary-button">Join community</Link></div>
     </div>
   </section>;

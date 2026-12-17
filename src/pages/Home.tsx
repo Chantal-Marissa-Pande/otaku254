@@ -4,7 +4,7 @@ import Hero from "../components/Hero";
 import { usePosts } from "../hooks/usePosts";
 import { usePageMeta } from "../lib/seo";
 
-const categories = ["All", "Anime", "Manga", "K-pop", "Merch"];
+const categories = ["All", "Anime", "Manga", "K-pop", "Merch", "Events"];
 export default function Home() {
   const { posts, loading, error } = usePosts();
   usePageMeta({ path: "/" });

@@ -6,19 +6,22 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 const site = "https://otaku254.vercel.app";
 const projectId = process.env.VITE_FIREBASE_PROJECT_ID;
-const pages = ["/", "/anime", "/manga", "/kpop", "/merch", "/community", "/about"];
+const pages = ["/", "/anime", "/manga", "/kpop", "/merch", "/events", "/community", "/about"];
 const urls = pages.map((path) => ({ loc: `${site}${path}` }));
 
 if (projectId) {
   try {
     let pageToken = "";
     do {
-      const query = new URLSearchParams({ pageSize: "300", "mask.fieldPaths": "createdAt" });
+      const query = new URLSearchParams({ pageSize: "300" });
+      query.append("mask.fieldPaths", "createdAt");
+      query.append("mask.fieldPaths", "status");
       if (pageToken) query.set("pageToken", pageToken);
       const response = await fetch(`https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/posts?${query}`, { signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error(`Firestore returned ${response.status}`);
       const data = await response.json();
       for (const doc of data.documents ?? []) {
+        if (doc.fields?.status?.stringValue === "draft") continue;
         const id = doc.name.split("/").pop();
         const created = Number(doc.fields?.createdAt?.integerValue ?? doc.fields?.createdAt?.doubleValue);
         urls.push({ loc: `${site}/post/${id}`, lastmod: created ? new Date(created).toISOString().slice(0, 10) : undefined });

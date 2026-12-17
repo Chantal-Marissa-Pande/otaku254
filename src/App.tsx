@@ -23,6 +23,7 @@ import Anime from "./pages/Anime";
 import Manga from "./pages/Manga";
 import Kpop from "./pages/Kpop";
 import Merch from "./pages/Merch";
+import Events from "./pages/Events";
 import About from "./pages/About";
 import PostPage from "./pages/PostPage";
 import Admin from "./pages/Admin";
@@ -251,6 +252,11 @@ export default function App() {
           <Route
             path="/merch"
             element={<Merch />}
+          />
+
+          <Route
+            path="/events"
+            element={<Events />}
           />
 
           <Route

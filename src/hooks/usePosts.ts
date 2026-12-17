@@ -8,11 +8,13 @@ import {
 
 import type { Post } from "../types/post";
 
-export function usePosts() {
+/** Published posts, newest first. Pass includeDrafts for the admin page. */
+export function usePosts({ includeDrafts = false }: { includeDrafts?: boolean } = {}) {
   const [posts, setPosts] = useState<Post[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchPosts = async () => {
@@ -25,11 +27,12 @@ export function usePosts() {
           id: doc.id,
           ...doc.data(),
         })) as Post[];
+        const visible = includeDrafts ? data : data.filter((post) => post.status !== "draft");
 
         // SORT NEWEST FIRST
-        data.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        visible.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
-        setPosts(data);
+        setPosts(visible);
 
       } catch (error) {
         console.error("Error fetching posts:", error);
@@ -40,7 +43,7 @@ export function usePosts() {
     };
 
     fetchPosts();
-  }, []);
+  }, [includeDrafts, reloadKey]);
 
-  return { posts, loading, error };
+  return { posts, loading, error, reload: () => setReloadKey((key) => key + 1) };
 }

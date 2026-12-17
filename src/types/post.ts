@@ -1,4 +1,5 @@
-export type PostCategory = "Anime" | "Manga" | "K-pop" | "Merch";
+export type PostCategory = "Anime" | "Manga" | "K-pop" | "Merch" | "Events";
+export const POST_CATEGORIES: PostCategory[] = ["Anime", "Manga", "K-pop", "Merch", "Events"];
 
 export interface Post {
   id: string;
@@ -9,7 +10,14 @@ export interface Post {
   image?: string;
   author: string;
   createdAt: number;
+  updatedAt?: number;
   tags: string[];
   featured?: boolean;
   readTime?: string;
+  /** Posts without a status are treated as published. */
+  status?: "draft" | "published";
+  /** Events only: ISO date (YYYY-MM-DD), venue and ticket or info link. */
+  eventDate?: string;
+  venue?: string;
+  ticketUrl?: string;
 }
