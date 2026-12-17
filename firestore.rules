@@ -1,6 +1,8 @@
 rules_version = '2';
 
-// Otaku254 Firestore rules. Replace everything in
+// Otaku254 Firestore rules. Roles: "admin" has full access; "user" can read,
+// create, and edit or delete their own content.
+// Replace everything in
 // Firebase console > Firestore Database > Rules with this file, then Publish.
 // It closes the open "allow read, write: if true" rule while keeping every
 // part of the site working.
@@ -19,6 +21,13 @@ service cloud.firestore {
       return request.resource.data[field] is string
         && request.resource.data[field].size() <= max;
     }
+    // An owner's edit: only the text field (and when it was edited) may change.
+    function ownEdit(field, max) {
+      return ownsExisting()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([field, 'editedAt'])
+        && shortText(field, max) && request.resource.data[field].size() > 0
+        && request.resource.data.editedAt == request.time;
+    }
 
     // Articles: everyone reads, only admins write.
     match /posts/{postId} {
@@ -33,6 +42,7 @@ service cloud.firestore {
           && shortText('text', 1000) && request.resource.data.text.size() > 0
           && shortText('username', 60)
           && request.resource.data.createdAt == request.time;
+        allow update: if ownEdit('text', 1000) || isAdmin();
         allow delete: if ownsExisting() || isAdmin();
       }
     }
@@ -55,13 +65,31 @@ service cloud.firestore {
       allow create: if ownsNew()
         && shortText('content', 5000) && request.resource.data.content.size() > 0
         && request.resource.data.likes == 0;
-      allow update: if ownsExisting()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'createdAt']);
+      // Owners edit their text or category; any signed-in fan can like or unlike once.
+      allow update: if (ownsExisting()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'category', 'editedAt'])
+          && shortText('content', 5000) && request.resource.data.content.size() > 0)
+        || likeChange()
+        || isAdmin();
       allow delete: if ownsExisting() || isAdmin();
+
+      function likeChange() {
+        let before = resource.data.get('likedBy', []);
+        let after = request.resource.data.get('likedBy', []);
+        let likes = resource.data.get('likes', 0);
+        let me = request.auth.uid;
+        return signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy'])
+          && ((!(me in before) && me in after && after.hasAll(before) && after.size() == before.size() + 1
+                && request.resource.data.likes == likes + 1)
+            || (me in before && !(me in after) && before.hasAll(after) && after.size() == before.size() - 1
+                && request.resource.data.likes == likes - 1));
+      }
 
       match /comments/{commentId} {
         allow read: if true;
         allow create: if ownsNew() && shortText('content', 2000) && request.resource.data.content.size() > 0;
+        allow update: if ownEdit('content', 2000) || isAdmin();
         allow delete: if ownsExisting() || isAdmin();
       }
     }
@@ -82,6 +110,7 @@ service cloud.firestore {
                 && shortText('creditLink', 500) && request.resource.data.creditLink.matches('^https://.*')))
         && (!('videoPath' in request.resource.data) || request.resource.data.videoPath.matches('^weekly/' + weekId + '/' + request.auth.uid + '/.*'))
         && request.resource.data.createdAt == request.time;
+      allow update: if ownEdit('text', 1000) || isAdmin();
       allow delete: if ownsExisting() || isAdmin();
     }
 
@@ -92,8 +121,10 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().size() == 1
         && validKey(request.resource.data.keys()[0])
         && request.resource.data[request.resource.data.keys()[0]] == 1;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
-        && oneStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0]);
+      allow update: if (request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && oneStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0]))
+        || isAdmin();
+      allow delete: if isAdmin();
 
       function validKey(key) { return key.matches('^(r_[a-z]+|poll[0-9]+_[0-9]+|going)$'); }
       function oneStep(key) {

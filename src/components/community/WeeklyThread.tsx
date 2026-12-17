@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { onAuthStateChanged, type User } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, type Timestamp } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
-import { auth, db, storage } from "../../firebase";
+import { db, storage } from "../../firebase";
+import { permissionsFor, useCurrentUser } from "../../hooks/useCurrentUser";
+import { InlineEditor, OwnerActions } from "../OwnerActions";
 import { weeklyThread } from "../../lib/weekly";
 import { formatDate } from "../../lib/dates";
 import { LiteTrailer, SourceCredit } from "../article/Widgets";
@@ -16,7 +17,7 @@ interface Reply {
   videoUrl?: string; videoPath?: string; videoLink?: string;
   /** "own" if the fan made it, otherwise the creator's or organiser's social link. */
   videoBy?: "own" | "credited"; creditLink?: string;
-  createdAt?: Timestamp | null;
+  createdAt?: Timestamp | null; editedAt?: Timestamp | null;
 }
 
 function timeAgo(value?: Timestamp | null) {
@@ -49,9 +50,9 @@ export default function WeeklyThread() {
   const thread = weeklyThread(weeksAgo);
   const isCurrent = weeksAgo === 0;
 
-  const [user, setUser] = useState<User | null>(auth.currentUser);
-  const [username, setUsername] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const current = useCurrentUser();
+  const { user, username, isAdmin } = current;
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
@@ -61,18 +62,6 @@ export default function WeeklyThread() {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => onAuthStateChanged(auth, async (current) => {
-    setUser(current);
-    setIsAdmin(false);
-    if (!current) return;
-    setUsername(current.displayName || current.email?.split("@")[0] || "Fan");
-    try {
-      const data = (await getDoc(doc(db, "users", current.uid))).data();
-      if (typeof data?.username === "string" && data.username.trim()) setUsername(data.username.trim());
-      setIsAdmin(data?.role === "admin");
-    } catch { /* keep the fallback name */ }
-  }), []);
 
   useEffect(() => onSnapshot(
     query(collection(db, "weeklyThreads", thread.id, "replies"), orderBy("createdAt", "desc"), limit(100)),
@@ -107,7 +96,7 @@ export default function WeeklyThread() {
     let videoPath: string | undefined;
     try {
       if (file) {
-        videoPath = `weekly/${thread.id}/${user.uid}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
+        videoPath = `weekly/${thread.id}/${user.uid}/${file.lastModified}-${file.size}-${file.name.replace(/[^\w.-]+/g, "_")}`;
         const task = uploadBytesResumable(ref(storage, videoPath), file, { contentType: file.type });
         setProgress(0);
         await new Promise<void>((resolve, reject) => task.on("state_changed",
@@ -197,9 +186,12 @@ export default function WeeklyThread() {
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-bold">{reply.username}</span>
               <span className="text-[var(--otaku-muted)]">{timeAgo(reply.createdAt)}</span>
-              {(user?.uid === reply.uid || isAdmin) && <button onClick={() => remove(reply)} className="ml-auto text-xs font-semibold text-red-500 hover:underline">Delete</button>}
+              {reply.editedAt && <span className="text-xs text-[var(--otaku-muted)]">(edited)</span>}
+              {editingId !== reply.id && <OwnerActions {...permissionsFor(current, reply.uid)} isAdminAction={isAdmin && user?.uid !== reply.uid} onEdit={() => setEditingId(reply.id)} onDelete={() => remove(reply)} />}
             </div>
-            {reply.text && <p className="mt-1 whitespace-pre-line break-words leading-7">{reply.text}</p>}
+            {editingId === reply.id
+              ? <InlineEditor initial={reply.text || ""} onCancel={() => setEditingId(null)} onSave={async (updated) => { await updateDoc(doc(db, "weeklyThreads", thread.id, "replies", reply.id), { text: updated, editedAt: serverTimestamp() }); setEditingId(null); }} />
+              : reply.text && <p className="mt-1 whitespace-pre-line break-words leading-7">{reply.text}</p>}
             {reply.videoUrl && <UploadedVideo url={reply.videoUrl} />}
             {reply.videoLink && <VideoLink url={reply.videoLink} />}
             {reply.videoBy === "credited" && <SourceCredit url={reply.creditLink} label="Video by" />}

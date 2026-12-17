@@ -1,9 +1,15 @@
+import { useState } from "react";
+import { permissionsFor, type CurrentUser } from "../../hooks/useCurrentUser";
+import { InlineEditor, OwnerActions } from "../OwnerActions";
+
 interface Comment {
   id: string;
   username: string;
   avatar: string;
   content: string;
   time: string;
+  uid: string;
+  edited: boolean;
 }
 
 interface CommentSectionProps {
@@ -11,6 +17,9 @@ interface CommentSectionProps {
   commentInput: string;
   onCommentChange: (value: string) => void;
   onAddComment: () => void;
+  viewer: CurrentUser;
+  onEditComment: (commentId: string, content: string) => Promise<void>;
+  onDeleteComment: (commentId: string) => void;
 }
 
 export default function CommentSection({
@@ -18,7 +27,11 @@ export default function CommentSection({
   commentInput,
   onCommentChange,
   onAddComment,
+  viewer,
+  onEditComment,
+  onDeleteComment,
 }: CommentSectionProps) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   return (
     <div className="mt-5 border-t border-[var(--otaku-border)] pt-5">
 
@@ -53,13 +66,17 @@ export default function CommentSection({
                 </span>
 
                 <span className="text-xs text-gray-600">
-                  {comment.time}
+                  {comment.time}{comment.edited && " · edited"}
                 </span>
+
+                {editingId !== comment.id && <OwnerActions {...permissionsFor(viewer, comment.uid)} isAdminAction={viewer.isAdmin && viewer.user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => onDeleteComment(comment.id)} />}
               </div>
 
-              <p className="mt-1 text-sm leading-6 text-[var(--otaku-muted)]">
-                {comment.content}
-              </p>
+              {editingId === comment.id
+                ? <InlineEditor initial={comment.content} maxLength={2000} onCancel={() => setEditingId(null)} onSave={async (content) => { await onEditComment(comment.id, content); setEditingId(null); }} />
+                : <p className="mt-1 text-sm leading-6 text-[var(--otaku-muted)]">
+                    {comment.content}
+                  </p>}
 
             </div>
 

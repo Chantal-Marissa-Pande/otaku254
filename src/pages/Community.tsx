@@ -7,6 +7,11 @@ import {
 
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
+  deleteDoc,
+  increment,
+  updateDoc,
   collection,
   doc,
   getDoc,
@@ -17,6 +22,7 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "../firebase";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 import { usePageMeta } from "../lib/seo";
 
 import CategoryFilter from "../components/community/CategoryFilter";
@@ -31,6 +37,8 @@ interface Comment {
   avatar: string;
   content: string;
   time: string;
+  uid: string;
+  edited: boolean;
 }
 
 
@@ -42,6 +50,9 @@ interface CommunityPostData {
   content: string;
   likes: number;
   liked: boolean;
+  uid: string;
+  likedBy: string[];
+  edited: boolean;
   time: string;
   comments: Comment[];
 }
@@ -96,6 +107,8 @@ export default function Community() {
 
   const [currentUser, setCurrentUser] =
     useState<User | null>(null);
+
+  const viewer = useCurrentUser();
 
   const [currentUsername, setCurrentUsername] =
     useState("Anonymous");
@@ -240,6 +253,12 @@ export default function Community() {
 
                   liked: false,
 
+                  uid: data.uid || "",
+
+                  likedBy: Array.isArray(data.likedBy) ? data.likedBy : [],
+
+                  edited: Boolean(data.editedAt),
+
                   time:
                     formatTime(
                       data.createdAt
@@ -322,6 +341,10 @@ export default function Community() {
 
                     id:
                       commentDoc.id,
+
+                    uid: data.uid || "",
+
+                    edited: Boolean(data.editedAt),
 
                     username:
                       commentUsername,
@@ -474,41 +497,50 @@ export default function Community() {
 
 
   /*
-   * LIKE / UNLIKE
-   *
-   * Still temporary.
+   * LIKE / UNLIKE (saved, one like per signed-in fan)
    */
   const handleLike =
-    (postId: string) => {
-
-      setPosts(
-        (currentPosts) =>
-          currentPosts.map(
-            (post) => {
-
-              if (
-                post.id !==
-                postId
-              ) {
-                return post;
-              }
-
-              return {
-
-                ...post,
-
-                liked:
-                  !post.liked,
-
-                likes:
-                  post.liked
-                    ? post.likes - 1
-                    : post.likes + 1,
-              };
-            }
-          )
-      );
+    async (postId: string) => {
+      if (!currentUser) {
+        alert("Please log in to like posts.");
+        return;
+      }
+      const post = posts.find((item) => item.id === postId);
+      if (!post) return;
+      const liked = post.likedBy.includes(currentUser.uid);
+      try {
+        await updateDoc(doc(db, "communityPosts", postId), {
+          likes: increment(liked ? -1 : 1),
+          likedBy: liked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid),
+        });
+      } catch (error) {
+        console.error("Error saving like:", error);
+      }
     };
+
+
+  /*
+   * EDIT / DELETE: owners edit their own; owners and admins delete.
+   */
+  const handleEditPost = async (postId: string, content: string) => {
+    await updateDoc(doc(db, "communityPosts", postId), { content, editedAt: serverTimestamp() });
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    if (!window.confirm("Delete this post?")) return;
+    try { await deleteDoc(doc(db, "communityPosts", postId)); }
+    catch (error) { console.error("Error deleting post:", error); alert("Could not delete the post."); }
+  };
+
+  const handleEditComment = async (postId: string, commentId: string, content: string) => {
+    await updateDoc(doc(db, "communityPosts", postId, "comments", commentId), { content, editedAt: serverTimestamp() });
+  };
+
+  const handleDeleteComment = async (postId: string, commentId: string) => {
+    if (!window.confirm("Delete this comment?")) return;
+    try { await deleteDoc(doc(db, "communityPosts", postId, "comments", commentId)); }
+    catch (error) { console.error("Error deleting comment:", error); alert("Could not delete the comment."); }
+  };
 
 
   /*
@@ -734,7 +766,12 @@ export default function Community() {
               (post) => (
                 <CommunityPost
                   key={post.id}
-                  post={post}
+                  post={{ ...post, liked: Boolean(currentUser && post.likedBy.includes(currentUser.uid)) }}
+                  viewer={viewer}
+                  onEditPost={(content) => handleEditPost(post.id, content)}
+                  onDeletePost={() => handleDeletePost(post.id)}
+                  onEditComment={(commentId, content) => handleEditComment(post.id, commentId, content)}
+                  onDeleteComment={(commentId) => handleDeleteComment(post.id, commentId)}
                   commentsOpen={
                     openComments ===
                     post.id

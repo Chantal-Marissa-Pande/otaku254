@@ -1,4 +1,7 @@
+import { useState } from "react";
 import CommentSection from "./CommentSection";
+import { permissionsFor, type CurrentUser } from "../../hooks/useCurrentUser";
+import { InlineEditor, OwnerActions } from "../OwnerActions";
 
 interface Comment {
   id: string;
@@ -6,6 +9,8 @@ interface Comment {
   avatar: string;
   content: string;
   time: string;
+  uid: string;
+  edited: boolean;
 }
 
 interface CommunityPostData {
@@ -16,6 +21,8 @@ interface CommunityPostData {
   content: string;
   likes: number;
   liked: boolean;
+  uid: string;
+  edited: boolean;
   time: string;
   comments: Comment[];
 }
@@ -28,6 +35,11 @@ interface CommunityPostProps {
   onToggleComments: () => void;
   onCommentChange: (value: string) => void;
   onAddComment: () => void;
+  viewer: CurrentUser;
+  onEditPost: (content: string) => Promise<void>;
+  onDeletePost: () => void;
+  onEditComment: (commentId: string, content: string) => Promise<void>;
+  onDeleteComment: (commentId: string) => void;
 }
 
 export default function CommunityPost({
@@ -38,7 +50,14 @@ export default function CommunityPost({
   onToggleComments,
   onCommentChange,
   onAddComment,
+  viewer,
+  onEditPost,
+  onDeletePost,
+  onEditComment,
+  onDeleteComment,
 }: CommunityPostProps) {
+  const [editing, setEditing] = useState(false);
+  const isAdminAction = viewer.isAdmin && viewer.user?.uid !== post.uid;
   return (
     <article className="theme-card rounded-2xl border p-5 transition hover:-translate-y-0.5 hover:border-purple-500/40">
 
@@ -63,12 +82,17 @@ export default function CommunityPost({
           {post.category}
         </span>
 
+        {!editing && <OwnerActions {...permissionsFor(viewer, post.uid)} isAdminAction={isAdminAction} onEdit={() => setEditing(true)} onDelete={onDeletePost} />}
+
       </div>
 
       {/* Post content */}
-      <p className="mt-4 leading-7 text-[var(--otaku-text)]">
-        {post.content}
-      </p>
+      {editing
+        ? <InlineEditor initial={post.content} maxLength={5000} onCancel={() => setEditing(false)} onSave={async (content) => { await onEditPost(content); setEditing(false); }} />
+        : <p className="mt-4 whitespace-pre-line leading-7 text-[var(--otaku-text)]">
+            {post.content}
+            {post.edited && <span className="ml-2 text-xs text-[var(--otaku-muted)]">(edited)</span>}
+          </p>}
 
       {/* Actions */}
       <div className="mt-5 flex gap-6 border-t border-[var(--otaku-border)] pt-4">
@@ -110,6 +134,9 @@ export default function CommunityPost({
           commentInput={commentInput}
           onCommentChange={onCommentChange}
           onAddComment={onAddComment}
+          viewer={viewer}
+          onEditComment={onEditComment}
+          onDeleteComment={onDeleteComment}
         />
       )}
 

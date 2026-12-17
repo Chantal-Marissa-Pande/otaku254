@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { onAuthStateChanged, type User } from "firebase/auth";
-import { addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, type Timestamp } from "firebase/firestore";
-import { auth, db } from "../../firebase";
+import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
+import { db } from "../../firebase";
+import { permissionsFor, useCurrentUser } from "../../hooks/useCurrentUser";
+import { InlineEditor, OwnerActions } from "../OwnerActions";
 
-interface PostComment { id: string; uid: string; username: string; text: string; createdAt?: Timestamp | null; }
+interface PostComment { id: string; uid: string; username: string; text: string; createdAt?: Timestamp | null; editedAt?: Timestamp | null; }
 
 function timeAgo(value?: Timestamp | null) {
   if (!value?.toDate) return "Just now";
@@ -18,26 +19,13 @@ function timeAgo(value?: Timestamp | null) {
 
 /** Comments stored in posts/{postId}/comments. Anyone can read; signed-in fans can write. */
 export default function PostComments({ postId }: { postId: string }) {
-  const [user, setUser] = useState<User | null>(auth.currentUser);
-  const [username, setUsername] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const current = useCurrentUser();
+  const { user, username, isAdmin } = current;
   const [comments, setComments] = useState<PostComment[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => onAuthStateChanged(auth, async (current) => {
-    setUser(current);
-    setIsAdmin(false);
-    if (!current) return;
-    setUsername(current.displayName || current.email?.split("@")[0] || "Fan");
-    try {
-      const profile = await getDoc(doc(db, "users", current.uid));
-      const data = profile.data();
-      if (typeof data?.username === "string" && data.username.trim()) setUsername(data.username.trim());
-      setIsAdmin(data?.role === "admin");
-    } catch { /* keep the fallback name */ }
-  }), []);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => onSnapshot(
     query(collection(db, "posts", postId, "comments"), orderBy("createdAt", "asc"), limit(200)),
@@ -73,9 +61,12 @@ export default function PostComments({ postId }: { postId: string }) {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-bold">{comment.username}</span>
             <span className="text-[var(--otaku-muted)]">{timeAgo(comment.createdAt)}</span>
-            {(user?.uid === comment.uid || isAdmin) && <button onClick={() => remove(comment)} className="ml-auto text-xs font-semibold text-red-500 hover:underline">Delete</button>}
+            {comment.editedAt && <span className="text-xs text-[var(--otaku-muted)]">(edited)</span>}
+            {editingId !== comment.id && <OwnerActions {...permissionsFor(current, comment.uid)} isAdminAction={isAdmin && user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => remove(comment)} />}
           </div>
-          <p className="mt-1 whitespace-pre-line break-words leading-7">{comment.text}</p>
+          {editingId === comment.id
+            ? <InlineEditor initial={comment.text} onCancel={() => setEditingId(null)} onSave={async (updated) => { await updateDoc(doc(db, "posts", postId, "comments", comment.id), { text: updated, editedAt: serverTimestamp() }); setEditingId(null); }} />
+            : <p className="mt-1 whitespace-pre-line break-words leading-7">{comment.text}</p>}
         </div>
       </div>)}
     </div>

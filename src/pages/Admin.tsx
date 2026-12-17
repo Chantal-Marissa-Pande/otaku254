@@ -4,6 +4,7 @@ import { db } from "../firebase";
 import { usePosts } from "../hooks/usePosts";
 import { readTimeFor } from "../lib/readTime";
 import { usePageMeta } from "../lib/seo";
+import AdminUsers from "../components/admin/AdminUsers";
 import { POST_CATEGORIES, type Post, type PostCategory } from "../types/post";
 
 interface FormState {
@@ -211,6 +212,8 @@ export default function Admin() {
           })}
         </ul>
       </section>
+
+      <AdminUsers />
     </div></main>
   );
 }

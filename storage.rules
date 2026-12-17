@@ -11,7 +11,9 @@ service firebase.storage {
         && request.auth.uid == userId
         && request.resource.contentType.matches('video/.*')
         && request.resource.size <= 50 * 1024 * 1024;
-      allow delete: if request.auth != null && request.auth.uid == userId;
+      // The uploader or an admin can delete a video.
+      allow delete: if request.auth != null && (request.auth.uid == userId
+        || firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin');
     }
     // Everything else stays closed.
     match /{allPaths=**} {
