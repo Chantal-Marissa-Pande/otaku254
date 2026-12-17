@@ -70,11 +70,16 @@ service cloud.firestore {
     match /weeklyThreads/{weekId}/replies/{replyId} {
       allow read: if true;
       allow create: if ownsNew()
-        && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'videoUrl', 'videoPath', 'videoLink', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'videoUrl', 'videoPath', 'videoLink', 'videoBy', 'creditLink', 'createdAt'])
         && shortText('text', 1000)
         && shortText('username', 60)
         && (!('videoLink' in request.resource.data) || (shortText('videoLink', 500) && request.resource.data.videoLink.matches('^https://.*')))
         && (!('videoUrl' in request.resource.data) || shortText('videoUrl', 1000))
+        // Any video must say who made it: the fan ("own") or a credited creator's https link.
+        && (!('videoUrl' in request.resource.data || 'videoLink' in request.resource.data)
+            || request.resource.data.get('videoBy', '') == 'own'
+            || (request.resource.data.get('videoBy', '') == 'credited'
+                && shortText('creditLink', 500) && request.resource.data.creditLink.matches('^https://.*')))
         && (!('videoPath' in request.resource.data) || request.resource.data.videoPath.matches('^weekly/' + weekId + '/' + request.auth.uid + '/.*'))
         && request.resource.data.createdAt == request.time;
       allow delete: if ownsExisting() || isAdmin();

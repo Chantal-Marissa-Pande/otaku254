@@ -7,7 +7,8 @@ import { Link } from "react-router-dom";
  * Articles are stored as plain text, with a blank line between blocks.
  * Short lines without closing punctuation (such as "1. Odd Taxi") are headings.
  * A few shortcodes, each on its own line, add interactive pieces:
- *   [image: https://… | caption]        [trailer: https://youtu.be/…]
+ *   [image: https://… | caption | creator social link]
+ *   [trailer: https://youtu.be/… | title | creator or organiser social link]
  *   [watch: Netflix, Crunchyroll]       [poll: Sub or dub? | Sub | Dub]
  *   [quiz: Question? | *Right | Wrong]  [spoiler] text…   and ||inline spoilers||
  *   [discuss: Tell us your pick]        tables: lines starting with |
@@ -59,8 +60,8 @@ export default function ArticleBody({ postId, content, stats }: { postId: string
       const [, kind, raw] = code;
       const parts = raw.split("|").map((part) => part.trim()).filter(Boolean);
       switch (kind.toLowerCase()) {
-        case "image": if (parts[0]) out.push(<ArticleImage key={index} src={parts[0]} caption={parts[1]} />); return;
-        case "trailer": if (parts[0]) out.push(<LiteTrailer key={index} url={parts[0]} title={parts[1]} />); return;
+        case "image": if (parts[0]) out.push(<ArticleImage key={index} src={parts[0]} caption={parts[1]} source={parts[2]} />); return;
+        case "trailer": if (parts[0]) out.push(<LiteTrailer key={index} url={parts[0]} title={parts[1]} source={parts[2]} />); return;
         case "watch": out.push(<WatchBadges key={index} list={raw} />); return;
         case "poll": if (parts.length >= 3) out.push(<Poll key={index} postId={postId} pollKey={`poll${pollCount++}`} question={parts[0]} options={parts.slice(1)} stats={stats} />); return;
         case "quiz": {

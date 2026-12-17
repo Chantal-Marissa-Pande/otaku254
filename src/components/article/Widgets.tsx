@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { describeSocial } from "../../lib/social";
 import { bumpStat, useLocalState, type PostStats } from "../../lib/interactions";
 
 /* ---------- Inline text: **bold**, [links](https://…) and ||spoilers|| ---------- */
@@ -37,14 +38,24 @@ export function SpoilerBlock({ text }: { text: string }) {
   </div>;
 }
 
+/* ---------- Credits: the creator's or organiser's social account ---------- */
+
+export function SourceCredit({ url, label = "Credit" }: { url?: string; label?: string }) {
+  const social = url ? describeSocial(url.trim()) : null;
+  if (!url || !social) return null;
+  return <a href={url.trim()} target="_blank" rel="noreferrer nofollow" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--otaku-border)] px-3 py-1 text-xs font-bold text-[var(--otaku-accent)] hover:border-[var(--otaku-accent)]">
+    🎥 {label}: {social.handle ? `${social.handle} on ${social.site}` : social.site} ↗
+  </a>;
+}
+
 /* ---------- Images with captions ---------- */
 
-export function ArticleImage({ src, caption }: { src: string; caption?: string }) {
+export function ArticleImage({ src, caption, source }: { src: string; caption?: string; source?: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return <figure className="mt-8">
     <img src={src} alt={caption || ""} loading="lazy" onError={() => setFailed(true)} className="max-h-[32rem] w-full rounded-2xl object-cover" />
-    {caption && <figcaption className="mt-2 text-center text-sm text-[var(--otaku-muted)]">{caption}</figcaption>}
+    {(caption || source) && <figcaption className="mt-2 text-center text-sm text-[var(--otaku-muted)]">{caption}{source && <><br /><SourceCredit url={source} /></>}</figcaption>}
   </figure>;
 }
 
@@ -55,7 +66,7 @@ function youTubeId(url: string) {
   return match?.[1] ?? (/^[\w-]{11}$/.test(url) ? url : null);
 }
 
-export function LiteTrailer({ url, title }: { url: string; title?: string }) {
+export function LiteTrailer({ url, title, source }: { url: string; title?: string; source?: string }) {
   const [playing, setPlaying] = useState(false);
   const id = youTubeId(url);
   if (!id) return null;
@@ -67,7 +78,7 @@ export function LiteTrailer({ url, title }: { url: string; title?: string }) {
           <span className="play" aria-hidden="true">▶</span>
           <span className="note">Tap to play · uses data</span>
         </button>}
-    {title && <figcaption className="mt-2 text-center text-sm text-[var(--otaku-muted)]">{title}</figcaption>}
+    {(title || source) && <figcaption className="mt-2 text-center text-sm text-[var(--otaku-muted)]">{title}{source && <><br /><SourceCredit url={source} /></>}</figcaption>}
   </figure>;
 }
 

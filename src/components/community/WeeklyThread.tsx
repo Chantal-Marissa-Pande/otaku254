@@ -6,13 +6,16 @@ import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebas
 import { auth, db, storage } from "../../firebase";
 import { weeklyThread } from "../../lib/weekly";
 import { formatDate } from "../../lib/dates";
-import { LiteTrailer } from "../article/Widgets";
+import { LiteTrailer, SourceCredit } from "../article/Widgets";
+import { isValidCreditLink } from "../../lib/social";
 
 const MAX_VIDEO_MB = 50;
 
 interface Reply {
   id: string; uid: string; username: string; text: string;
   videoUrl?: string; videoPath?: string; videoLink?: string;
+  /** "own" if the fan made it, otherwise the creator's or organiser's social link. */
+  videoBy?: "own" | "credited"; creditLink?: string;
   createdAt?: Timestamp | null;
 }
 
@@ -52,6 +55,8 @@ export default function WeeklyThread() {
   const [replies, setReplies] = useState<Reply[]>([]);
   const [text, setText] = useState("");
   const [link, setLink] = useState("");
+  const [videoBy, setVideoBy] = useState<"own" | "credited" | "">("");
+  const [credit, setCredit] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -90,7 +95,10 @@ export default function WeeklyThread() {
 
   const cleanLink = link.trim();
   const linkOk = !cleanLink || /^https:\/\/\S+$/.test(cleanLink);
-  const canSend = Boolean(user) && (text.trim() || file || cleanLink) && linkOk && progress === null;
+  const hasVideo = Boolean(file || cleanLink);
+  const cleanCredit = credit.trim();
+  const creditOk = !hasVideo || videoBy === "own" || (videoBy === "credited" && isValidCreditLink(cleanCredit));
+  const canSend = Boolean(user) && (text.trim() || hasVideo) && linkOk && creditOk && progress === null;
 
   const send = async () => {
     if (!user || !canSend) return;
@@ -110,9 +118,10 @@ export default function WeeklyThread() {
         uid: user.uid, username, text: text.trim().slice(0, 1000),
         ...(videoUrl ? { videoUrl, videoPath } : {}),
         ...(cleanLink ? { videoLink: cleanLink } : {}),
+        ...(hasVideo ? { videoBy, ...(videoBy === "credited" ? { creditLink: cleanCredit } : {}) } : {}),
         createdAt: serverTimestamp(),
       });
-      setText(""); setLink(""); setFile(null);
+      setText(""); setLink(""); setFile(null); setVideoBy(""); setCredit("");
       if (fileInput.current) fileInput.current.value = "";
     } catch (sendError) {
       console.error(sendError);
@@ -159,9 +168,21 @@ export default function WeeklyThread() {
               <input value={link} onChange={(e) => setLink(e.target.value)} className="form-field" placeholder="…or paste a YouTube / TikTok / Instagram link" aria-label="Video link" />
             </div>
             {!linkOk && <p className="text-sm text-red-500">Links need to start with https://</p>}
+            {hasVideo && <fieldset className="rounded-xl border border-[var(--otaku-border)] p-4">
+              <legend className="px-1 text-sm font-bold">Who made this video?</legend>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="flex items-center gap-2"><input type="radio" name="video-by" checked={videoBy === "own"} onChange={() => setVideoBy("own")} /> I made it</label>
+                <label className="flex items-center gap-2"><input type="radio" name="video-by" checked={videoBy === "credited"} onChange={() => setVideoBy("credited")} /> A creator or event organiser</label>
+              </div>
+              {videoBy === "credited" && <>
+                <input value={credit} onChange={(e) => setCredit(e.target.value)} className="form-field mt-3" placeholder="Their Instagram, TikTok, YouTube or X link, e.g. https://instagram.com/otamatsuri" aria-label="Creator's social link" />
+                <p className="mt-2 text-xs text-[var(--otaku-muted)]">{cleanCredit && !isValidCreditLink(cleanCredit) ? <span className="text-red-500">Paste the full link to their account or original post, starting with https://</span> : "We show this as a credit so fans can find the original. Only share it if they allow reposts."}</p>
+              </>}
+              {!videoBy && <p className="mt-2 text-xs text-[var(--otaku-muted)]">Pick one so we can credit the right person.</p>}
+            </fieldset>}
             {file && <button type="button" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ""; }} className="text-sm font-semibold text-[var(--otaku-muted)] hover:underline">Remove video</button>}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-[var(--otaku-muted)]">Only share videos you made or have the right to post.</span>
+              <span className="text-xs text-[var(--otaku-muted)]">Only share videos you made, or credit the creator.</span>
               <button onClick={send} disabled={!canSend} className="primary-action min-h-0 px-5 py-2">{progress !== null ? `Uploading ${progress}%…` : "Post reply"}</button>
             </div>
             {error && <p className="text-sm text-red-500" role="alert">{error}</p>}
@@ -181,6 +202,8 @@ export default function WeeklyThread() {
             {reply.text && <p className="mt-1 whitespace-pre-line break-words leading-7">{reply.text}</p>}
             {reply.videoUrl && <UploadedVideo url={reply.videoUrl} />}
             {reply.videoLink && <VideoLink url={reply.videoLink} />}
+            {reply.videoBy === "credited" && <SourceCredit url={reply.creditLink} label="Video by" />}
+            {reply.videoBy === "own" && (reply.videoUrl || reply.videoLink) && <p className="mt-2 text-xs font-semibold text-[var(--otaku-muted)]">🎬 Original video by {reply.username}</p>}
           </div>
         </article>)}
       </div>

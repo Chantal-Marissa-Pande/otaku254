@@ -155,8 +155,8 @@ export default function Admin() {
           <summary className="cursor-pointer font-bold">Interactive extras you can add to the content</summary>
           <p className="mt-3 text-[var(--otaku-muted)]">Put each one on its own line, with a blank line before and after.</p>
           <ul className="mt-3 space-y-2 font-mono text-xs leading-6">
-            <li>[image: https://link-to-poster.jpg | Caption]</li>
-            <li>[trailer: https://youtu.be/VIDEO_ID | Official trailer] <span className="font-sans text-[var(--otaku-muted)]">(only loads when tapped)</span></li>
+            <li>[image: https://link-to-poster.jpg | Caption | https://instagram.com/creator] <span className="font-sans text-[var(--otaku-muted)]">(the last part credits the creator, optional)</span></li>
+            <li>[trailer: https://youtu.be/VIDEO_ID | Official trailer | https://tiktok.com/@organiser] <span className="font-sans text-[var(--otaku-muted)]">(only loads when tapped; the last part credits the creator or organiser)</span></li>
             <li>[watch: Netflix, Crunchyroll] <span className="font-sans text-[var(--otaku-muted)]">or Netflix=https://exact-link</span></li>
             <li>[poll: Sub or dub? | Sub | Dub | Depends on the show]</li>
             <li>[quiz: Which anime is 🏐🦅? | *Haikyuu!! | Blue Lock | Slam Dunk] <span className="font-sans text-[var(--otaku-muted)]">(* marks the right answer; several make a scored quiz)</span></li>
