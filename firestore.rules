@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Otaku254 Firestore rules. Replace everything in
+// Firebase console > Firestore Database > Rules with this file, then Publish.
+// It closes the open "allow read, write: if true" rule while keeping every
+// part of the site working.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    function ownsNew() { return signedIn() && request.resource.data.uid == request.auth.uid; }
+    function ownsExisting() { return signedIn() && resource.data.uid == request.auth.uid; }
+    function shortText(field, max) {
+      return request.resource.data[field] is string
+        && request.resource.data[field].size() <= max;
+    }
+
+    // Articles: everyone reads, only admins write.
+    match /posts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      // Comments under articles.
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if ownsNew()
+          && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'createdAt'])
+          && shortText('text', 1000) && request.resource.data.text.size() > 0
+          && shortText('username', 60)
+          && request.resource.data.createdAt == request.time;
+        allow delete: if ownsExisting() || isAdmin();
+      }
+    }
+
+    // User profiles hold emails, so only the owner (and admins) can read them.
+    // Nobody can make themselves an admin: role is set by hand in the console.
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.get('role', 'user') == 'user';
+      allow update: if (signedIn() && request.auth.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']))
+        || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Community feed posts and their comments.
+    match /communityPosts/{postId} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && shortText('content', 5000) && request.resource.data.content.size() > 0
+        && request.resource.data.likes == 0;
+      allow update: if ownsExisting()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'createdAt']);
+      allow delete: if ownsExisting() || isAdmin();
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if ownsNew() && shortText('content', 2000) && request.resource.data.content.size() > 0;
+        allow delete: if ownsExisting() || isAdmin();
+      }
+    }
+
+    // Weekly community thread replies, optionally with a video.
+    match /weeklyThreads/{weekId}/replies/{replyId} {
+      allow read: if true;
+      allow create: if ownsNew()
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'videoUrl', 'videoPath', 'videoLink', 'createdAt'])
+        && shortText('text', 1000)
+        && shortText('username', 60)
+        && (!('videoLink' in request.resource.data) || (shortText('videoLink', 500) && request.resource.data.videoLink.matches('^https://.*')))
+        && (!('videoUrl' in request.resource.data) || shortText('videoUrl', 1000))
+        && (!('videoPath' in request.resource.data) || request.resource.data.videoPath.matches('^weekly/' + weekId + '/' + request.auth.uid + '/.*'))
+        && request.resource.data.createdAt == request.time;
+      allow delete: if ownsExisting() || isAdmin();
+    }
+
+    // Reaction, poll and "I'm going" counters, one document per article.
+    // Each write may move one counter up or down by one, never below zero.
+    match /postStats/{postId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().size() == 1
+        && validKey(request.resource.data.keys()[0])
+        && request.resource.data[request.resource.data.keys()[0]] == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && oneStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0]);
+
+      function validKey(key) { return key.matches('^(r_[a-z]+|poll[0-9]+_[0-9]+|going)$'); }
+      function oneStep(key) {
+        let before = resource.data.get(key, 0);
+        let after = request.resource.data.get(key, 0);
+        return validKey(key) && after is int && after >= 0
+          && (after == before + 1 || after == before - 1);
+      }
+    }
+  }
+}

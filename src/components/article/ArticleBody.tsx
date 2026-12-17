@@ -71,7 +71,7 @@ export default function ArticleBody({ postId, content, stats }: { postId: string
           out.push(<QuizQuestion key={index} number={quizIndex + 1} question={parts[0]} options={options} answer={quizAnswers[quizIndex]} onAnswer={(choice) => setQuizAnswers((current) => ({ ...current, [quizIndex]: choice }))} />);
           return;
         }
-        case "discuss": out.push(<Link key={index} to="/community" className="article-card flex items-center justify-between gap-4 hover:border-[var(--otaku-accent)]"><span className="font-bold">💬 {raw || "Tell us in the community"}</span><span className="text-[var(--otaku-accent)]">Join the chat →</span></Link>); return;
+        case "discuss": out.push(<Link key={index} to="/community#weekly" className="article-card flex items-center justify-between gap-4 hover:border-[var(--otaku-accent)]"><span className="font-bold">💬 {raw || "Tell us in the community"}</span><span className="text-[var(--otaku-accent)]">Join the chat →</span></Link>); return;
       }
     }
     if (/^\[spoiler\]/i.test(block)) { out.push(<SpoilerBlock key={index} text={block.replace(/^\[spoiler\]\s*/i, "").replace(/\[\/spoiler\]$/i, "")} />); return; }

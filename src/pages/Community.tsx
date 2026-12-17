@@ -21,6 +21,7 @@ import { usePageMeta } from "../lib/seo";
 
 import CategoryFilter from "../components/community/CategoryFilter";
 import CreatePost from "../components/community/CreatePost";
+import WeeklyThread from "../components/community/WeeklyThread";
 import CommunityPost from "../components/community/CommunityPost";
 
 
@@ -660,6 +661,11 @@ export default function Community() {
           </p>
 
         </div>
+
+
+        {/* PINNED WEEKLY THREAD */}
+
+        <WeeklyThread />
 
 
         {/* CREATE POST */}

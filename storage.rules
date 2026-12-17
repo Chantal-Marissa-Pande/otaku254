@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Otaku254 Storage rules: Firebase console > Storage > Rules, then Publish.
+// Signed-in fans can upload one video at a time into their own folder for the
+// weekly thread (video files only, up to 50 MB). Anyone can watch them.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /weekly/{weekId}/{userId}/{fileName} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.contentType.matches('video/.*')
+        && request.resource.size <= 50 * 1024 * 1024;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+    // Everything else stays closed.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

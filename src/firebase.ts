@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { browserSessionPersistence, getAuth, setPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -26,3 +27,5 @@ setPersistence(auth, browserSessionPersistence).catch((error) => {
   console.error("Could not set auth persistence", error);
 });
 export const db = getFirestore(app);
+// Video uploads in the weekly community thread. Needs Firebase Storage switched on.
+export const storage = getStorage(app);

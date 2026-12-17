@@ -179,7 +179,7 @@ export default function PostPage() {
         <div className="mt-4 flex flex-wrap gap-2">
           <button className="secondary-button" onClick={() => askOtakuAI(`Tell me more about the topic of this Otaku254 article: "${post.title}".`)}>Ask Otaku AI about this</button>
           <button className="secondary-button" onClick={() => askOtakuAI(`I liked the Otaku254 article "${post.title}" (${post.category}). Find me something similar I'd enjoy, and say where to watch or buy it in Kenya.`)}>Find me something like this</button>
-          <Link to="/community" className="secondary-button">💬 Discuss in the community</Link>
+          <Link to="/community#weekly" className="secondary-button">💬 Discuss in this week&apos;s thread</Link>
         </div>
       </section>
       <ShareBar title={post.title} />

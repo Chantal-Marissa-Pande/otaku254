@@ -18,7 +18,7 @@ Posts are stored in the `posts` Firestore collection. The admin dashboard writes
 
 ## Interactive posts
 
-Posts support shortcodes for images, tap-to-load trailers, "where to watch" badges, polls, quizzes, spoilers and tables. The admin page lists them under "Interactive extras". Reactions, poll votes and "I'm going" counts live in the `postStats` collection, and article comments in `posts/{postId}/comments`. Add the rules in `firestore.interactive.rules` to your Firestore rules.
+Posts support shortcodes for images, tap-to-load trailers, "where to watch" badges, polls, quizzes, spoilers and tables. The admin page lists them under "Interactive extras". Reactions, poll votes and "I'm going" counts live in the `postStats` collection, and article comments in `posts/{postId}/comments`. Firestore rules for the whole site are in `firestore.rules`; Storage rules for weekly-thread videos are in `storage.rules`. The weekly community thread topics rotate automatically every Monday and are listed in `src/lib/weekly.ts`.
 
 ## Deployment checklist
 
