@@ -26,6 +26,7 @@ import Merch from "./pages/Merch";
 import Events from "./pages/Events";
 import About from "./pages/About";
 import PostPage from "./pages/PostPage";
+import TagPage from "./pages/TagPage";
 import Admin from "./pages/Admin";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
@@ -267,6 +268,11 @@ export default function App() {
           <Route
             path="/post/:id"
             element={<PostPage />}
+          />
+
+          <Route
+            path="/tag/:tag"
+            element={<TagPage />}
           />
 
           <Route

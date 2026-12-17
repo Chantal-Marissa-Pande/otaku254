@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import BlogCard from "../components/BlogCard";
+import CardSkeletons from "../components/CardSkeletons";
 import { usePosts } from "../hooks/usePosts";
 import { usePageMeta } from "../lib/seo";
 import { todayIso } from "../lib/dates";
@@ -17,7 +18,7 @@ export default function Events() {
   return (
     <section className="page-shell"><div className="page-container">
       <header className="page-header"><span className="eyebrow">Otaku254 / Events</span><h1 className="page-title gradient-heading">Events</h1><p className="page-intro">{intro}</p></header>
-      {loading && <div className="empty-state">Loading events…</div>}
+      {loading && <CardSkeletons count={3} />}
       {error && <p className="py-16 text-red-500">{error}</p>}
       {!loading && !error && <>
         <h2 className="mb-6 text-2xl font-extrabold">Upcoming</h2>

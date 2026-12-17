@@ -209,7 +209,7 @@ export default function Navbar() {
 
         <button
           type="button"
-          className="grid h-11 w-11 place-items-center rounded-xl border border-gray-200 text-2xl md:hidden dark:border-white/10"
+          className="grid h-11 w-11 place-items-center rounded-xl border border-gray-200 text-2xl lg:hidden dark:border-white/10"
           aria-label={isMobileOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={isMobileOpen}
           aria-controls="mobile-navigation"
@@ -223,8 +223,9 @@ export default function Navbar() {
         <div
           className="
             hidden
-            md:flex
+            lg:flex
             gap-6
+            whitespace-nowrap
             text-sm
             items-center
           "
@@ -653,7 +654,7 @@ export default function Navbar() {
       {isMobileOpen && (
         <div
           id="mobile-navigation"
-          className="border-t border-gray-200 px-4 pb-5 pt-3 md:hidden dark:border-white/10"
+          className="border-t border-gray-200 px-4 pb-5 pt-3 lg:hidden dark:border-white/10"
         >
           <div className="mx-auto grid max-w-7xl gap-1">
             <button type="button" onClick={toggleTheme} className="mb-2 flex items-center justify-between rounded-xl border border-[var(--otaku-border)] bg-[var(--otaku-surface)] px-4 py-3 font-medium">

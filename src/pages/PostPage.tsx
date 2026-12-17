@@ -4,10 +4,14 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import type { Post } from "../types/post";
 import BlogCard from "../components/BlogCard";
+import ArticleBody from "../components/article/ArticleBody";
+import PostComments from "../components/article/PostComments";
+import { Reactions } from "../components/article/Widgets";
+import { askOtakuAI, bumpStat, useLocalState, usePostStats } from "../lib/interactions";
 import { usePosts } from "../hooks/usePosts";
 import { usePageMeta } from "../lib/seo";
 import { readTimeFor } from "../lib/readTime";
-import { formatDate } from "../lib/dates";
+import { formatDate, todayIso } from "../lib/dates";
 
 const categoryPaths: Record<string, string> = { Anime: "/anime", Manga: "/manga", "K-pop": "/kpop", Merch: "/merch", Events: "/events" };
 
@@ -42,16 +46,23 @@ function ShareBar({ title }: { title: string }) {
   </div>;
 }
 
-// Articles are stored as plain text. Short lines without closing punctuation
-// (such as "1. Odd Taxi" or "Social Media") are section headings.
-function ArticleBody({ content }: { content: string }) {
-  const blocks = content.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
-  return <>{blocks.map((block, index) => {
-    const isHeading = !block.includes("\n") && block.length <= 80 && !/[.!?:,;]$/.test(block);
-    return isHeading
-      ? <h2 key={index} className="mt-10 text-2xl font-extrabold tracking-tight">{block}</h2>
-      : <p key={index} className="mt-5 whitespace-pre-line">{block}</p>;
-  })}</>;
+function googleCalendarLink(post: Post) {
+  if (!post.eventDate) return "";
+  const day = post.eventDate.replace(/-/g, "");
+  const next = new Date(`${post.eventDate}T12:00:00`); next.setDate(next.getDate() + 1);
+  const end = `${next.getFullYear()}${String(next.getMonth() + 1).padStart(2, "0")}${String(next.getDate()).padStart(2, "0")}`;
+  const params = new URLSearchParams({ action: "TEMPLATE", text: post.title, dates: `${day}/${end}`, details: `${post.description}\n\n${window.location.href}`, location: post.venue || "" });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+function GoingButton({ postId, count }: { postId: string; count: number }) {
+  const [going, setGoing] = useLocalState<Record<string, boolean>>("otaku-going", {});
+  const isGoing = Boolean(going[postId]);
+  const shown = isGoing ? Math.max(count, 1) : count;
+  const toggle = () => { setGoing({ ...going, [postId]: !isGoing }); bumpStat(postId, "going", isGoing ? -1 : 1); };
+  return <button onClick={toggle} aria-pressed={isGoing} className={`reaction-button ${isGoing ? "active" : ""}`}>
+    🙋 {isGoing ? "I'm going!" : "I'm going"}{shown > 0 && <small>{shown} going</small>}
+  </button>;
 }
 
 export default function PostPage() {
@@ -60,6 +71,7 @@ export default function PostPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { posts } = usePosts();
+  const stats = usePostStats(post?.id);
 
   useEffect(() => {
     const fetchPost = async () => {
@@ -87,11 +99,26 @@ export default function PostPage() {
   });
 
   const related = useMemo(
-    () => (post ? posts.filter((item) => item.category === post.category && item.id !== post.id).slice(0, 3) : []),
+    () => {
+      if (!post) return [];
+      // Posts sharing the most tags first, then the same category, newest first.
+      const tags = new Set(post.tags || []);
+      return posts
+        .filter((item) => item.id !== post.id)
+        .map((item) => ({ item, score: (item.tags || []).filter((tag) => tags.has(tag)).length * 2 + (item.category === post.category ? 1 : 0) }))
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score || Number(b.item.createdAt || 0) - Number(a.item.createdAt || 0))
+        .slice(0, 3)
+        .map(({ item }) => item);
+    },
     [post, posts],
   );
 
-  if (loading) return <div className="page-shell"><div className="empty-state mx-auto max-w-3xl">Loading article…</div></div>;
+  if (loading) return <div className="page-shell"><div className="mx-auto max-w-3xl space-y-4" role="status" aria-label="Loading article">
+    <div className="skeleton h-4 w-24" /><div className="skeleton h-10 w-5/6" /><div className="skeleton h-4 w-1/3" />
+    <div className="skeleton mt-8 h-72 w-full rounded-3xl" />
+    {[1, 2, 3, 4].map((line) => <div key={line} className="skeleton h-4 w-full" />)}
+  </div></div>;
   if (error) return <div className="page-shell"><div className="mx-auto max-w-3xl rounded-2xl border border-red-400/30 bg-red-400/10 p-6 text-red-400">{error}</div></div>;
   if (!post) return <div className="page-shell"><div className="empty-state mx-auto max-w-3xl">We couldn't find that article. <Link to="/" className="font-bold text-[var(--otaku-accent)]">Back to all stories</Link></div></div>;
 
@@ -139,12 +166,27 @@ export default function PostPage() {
         {post.venue && <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Venue</dt><dd className="mt-1 font-semibold">{post.venue}</dd></div>}
         {post.ticketUrl && <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Tickets and info</dt><dd className="mt-1"><a href={post.ticketUrl} target="_blank" rel="noreferrer" className="font-semibold text-[var(--otaku-accent)] underline">Official page</a></dd></div>}
       </dl>}
-      <div className="mt-6 text-lg leading-8"><ArticleBody content={post.content || ""} /></div>
-      {post.tags?.length > 0 && <div className="mt-10 flex flex-wrap gap-2">{post.tags.map((tag) => <span key={tag} className="rounded-full bg-purple-500/15 px-3 py-1 text-sm text-purple-500 dark:text-purple-200">#{tag}</span>)}</div>}
+      {isEvent && <div className="mt-4 flex flex-wrap items-center gap-2">
+        <GoingButton key={`going-${post.id}`} postId={post.id} count={stats.going || 0} />
+        {post.eventDate && post.eventDate >= todayIso() && <a href={googleCalendarLink(post)} target="_blank" rel="noreferrer" className="reaction-button">⏰ Remind me <small>Google Calendar</small></a>}
+      </div>}
+      <div className="mt-6 text-lg leading-8"><ArticleBody key={`body-${post.id}`} postId={post.id} content={post.content || ""} stats={stats} /></div>
+      {post.tags?.length > 0 && <div className="mt-10 flex flex-wrap gap-2">{post.tags.map((tag) => <Link key={tag} to={`/tag/${encodeURIComponent(tag)}`} className="rounded-full bg-purple-500/15 px-3 py-1 text-sm text-purple-500 hover:bg-purple-500/25 dark:text-purple-200">#{tag}</Link>)}</div>}
+      <Reactions key={`reactions-${post.id}`} postId={post.id} stats={stats} />
+      <section className="article-card">
+        <p className="article-kicker">✦ Otaku AI</p>
+        <h3 className="mt-1">Want more like this?</h3>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="secondary-button" onClick={() => askOtakuAI(`Tell me more about the topic of this Otaku254 article: "${post.title}".`)}>Ask Otaku AI about this</button>
+          <button className="secondary-button" onClick={() => askOtakuAI(`I liked the Otaku254 article "${post.title}" (${post.category}). Find me something similar I'd enjoy, and say where to watch or buy it in Kenya.`)}>Find me something like this</button>
+          <Link to="/community" className="secondary-button">💬 Discuss in the community</Link>
+        </div>
+      </section>
       <ShareBar title={post.title} />
+      <PostComments key={`comments-${post.id}`} postId={post.id} />
     </div>
     {related.length > 0 && <section className="mx-auto mt-20 max-w-7xl">
-      <div className="section-kicker" /><h2 className="mb-6 text-2xl font-extrabold">More {post.category} stories</h2>
+      <div className="section-kicker" /><h2 className="mb-6 text-2xl font-extrabold">You might also like</h2>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{related.map((item) => <BlogCard key={item.id} {...item} />)}</div>
     </section>}
     </article>

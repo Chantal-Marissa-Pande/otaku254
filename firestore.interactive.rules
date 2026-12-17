@@ -1,0 +1,42 @@
+// Firestore rules needed by the interactive post features.
+// Paste these match blocks inside `match /databases/{database}/documents { ... }`
+// in Firebase console > Firestore > Rules, next to your existing rules, then Publish.
+// They don't replace your current rules for posts, users or community.
+
+// Comments under articles: anyone can read, signed-in fans can write their own,
+// and the author or an admin can delete.
+match /posts/{postId}/comments/{commentId} {
+  allow read: if true;
+  allow create: if request.auth != null
+    && request.resource.data.keys().hasOnly(['uid', 'username', 'text', 'createdAt'])
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.text is string
+    && request.resource.data.text.size() > 0
+    && request.resource.data.text.size() <= 1000
+    && request.resource.data.username is string
+    && request.resource.data.username.size() <= 60
+    && request.resource.data.createdAt == request.time;
+  allow delete: if request.auth != null && (
+    resource.data.uid == request.auth.uid
+    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+  );
+}
+
+// Reaction, poll and "I'm going" counters: one document per post.
+// Anyone can read. A write may only move a single counter up or down by one,
+// and counters never go below zero.
+match /postStats/{postId} {
+  allow read: if true;
+  allow create: if request.resource.data.keys().size() == 1
+    && request.resource.data[request.resource.data.keys()[0]] == 1;
+  allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+    && oneStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0]);
+
+  function oneStep(key) {
+    let before = resource.data.get(key, 0);
+    let after = request.resource.data.get(key, 0);
+    return key.matches('^(r_[a-z]+|poll[0-9]+_[0-9]+|going)$')
+      && after is int && after >= 0
+      && (after == before + 1 || after == before - 1);
+  }
+}

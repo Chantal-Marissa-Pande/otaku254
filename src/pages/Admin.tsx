@@ -151,6 +151,22 @@ export default function Admin() {
 
         <textarea value={form.content} rows={14} className="form-field" placeholder={"Full content.\n\nLeave a blank line between paragraphs. A short line with no full stop becomes a section heading."} onChange={(e) => set("content", e.target.value)} />
         <p className="text-sm text-[var(--otaku-muted)]">{form.content.trim().split(/\s+/).filter(Boolean).length} words{readTime && ` · ${readTime}`}</p>
+        <details className="rounded-2xl border border-[var(--otaku-border)] p-4 text-sm">
+          <summary className="cursor-pointer font-bold">Interactive extras you can add to the content</summary>
+          <p className="mt-3 text-[var(--otaku-muted)]">Put each one on its own line, with a blank line before and after.</p>
+          <ul className="mt-3 space-y-2 font-mono text-xs leading-6">
+            <li>[image: https://link-to-poster.jpg | Caption]</li>
+            <li>[trailer: https://youtu.be/VIDEO_ID | Official trailer] <span className="font-sans text-[var(--otaku-muted)]">(only loads when tapped)</span></li>
+            <li>[watch: Netflix, Crunchyroll] <span className="font-sans text-[var(--otaku-muted)]">or Netflix=https://exact-link</span></li>
+            <li>[poll: Sub or dub? | Sub | Dub | Depends on the show]</li>
+            <li>[quiz: Which anime is 🏐🦅? | *Haikyuu!! | Blue Lock | Slam Dunk] <span className="font-sans text-[var(--otaku-muted)]">(* marks the right answer; several make a scored quiz)</span></li>
+            <li>[spoiler] A whole paragraph that stays blurred until tapped</li>
+            <li>Inline ||spoiler|| · **bold** · [link text](https://…)</li>
+            <li>[discuss: Which show are you starting? Tell us in the community]</li>
+            <li>| Show | Date | Platform |<br />| Frieren S2 | 16 Jan | Crunchyroll |</li>
+          </ul>
+          <p className="mt-3 text-[var(--otaku-muted)]">Numbered headings like "1. Odd Taxi" (three or more) automatically become a watchlist readers can tick off.</p>
+        </details>
 
         <div className="flex flex-wrap items-center gap-6">
           <label className="flex items-center gap-3"><input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} /> Featured on the home page</label>

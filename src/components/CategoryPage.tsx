@@ -1,4 +1,5 @@
 import BlogCard from "./BlogCard";
+import CardSkeletons from "./CardSkeletons";
 import { usePosts } from "../hooks/usePosts";
 import type { PostCategory } from "../types/post";
 import { usePageMeta } from "../lib/seo";
@@ -18,7 +19,7 @@ export default function CategoryPage({ category, intro }: Props) {
       <div className="page-container">
       <header className="page-header"><span className="eyebrow">Otaku254 / {category}</span><h1 className="page-title gradient-heading">{category}</h1><p className="page-intro">{intro}</p></header>
 
-      {loading && <div className="empty-state">Loading articles…</div>}
+      {loading && <CardSkeletons />}
       {error && <p className="py-16 text-red-500">{error}</p>}
       {!loading && !error && categoryPosts.length === 0 && (
         <div className="empty-state">

@@ -147,6 +147,19 @@ export default function Chatbot() {
     } finally { setLoading(false); }
   };
 
+  // "Ask Otaku AI" buttons on posts and the home page quiz open the chat with a
+  // question filled in (see askOtakuAI). Re-registered each render so it sees current state.
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const { text, send } = (event as CustomEvent<{ text: string; send?: boolean }>).detail || {};
+      if (!text) return;
+      setIsOpen(true);
+      if (send) sendMessage(text); else { setMessage(text); window.setTimeout(() => inputRef.current?.focus(), 250); }
+    };
+    window.addEventListener("otaku-ai:ask", onAsk);
+    return () => window.removeEventListener("otaku-ai:ask", onAsk);
+  });
+
   return <>
     <section className={`chat-panel ${isOpen ? "open" : ""} ${isExpanded ? "expanded" : ""}`} aria-hidden={!isOpen} aria-label="Otaku AI chat">
       <header className="chat-header"><div className="chat-avatar" aria-hidden="true">✦</div><div className="min-w-0 flex-1"><h2 className="font-extrabold">Otaku AI</h2><p><span className="online-dot" /> Online · Anime · Manga · K-pop</p></div><div className="chat-window-actions"><button onClick={() => setMessages([greeting])} disabled={loading} aria-label="Start a new chat" title="New chat">↺</button><button onClick={() => setIsOpen(false)} aria-label="Minimize chat" title="Minimize">−</button><button onClick={() => setIsExpanded((expanded) => !expanded)} aria-label={isExpanded ? "Restore chat window" : "Maximize chat window"} title={isExpanded ? "Restore" : "Maximize"}>{isExpanded ? "↙" : "⛶"}</button><button onClick={() => { setIsOpen(false); setIsExpanded(false); }} aria-label="Close chat" title="Close">×</button></div></header>

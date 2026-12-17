@@ -16,6 +16,10 @@ The browser app uses `http://localhost:5000` for the API by default. Both servic
 
 Posts are stored in the `posts` Firestore collection. The admin dashboard writes the following fields: title, category, description, content, image URL, author, tags, read time, featured flag and creation time.
 
+## Interactive posts
+
+Posts support shortcodes for images, tap-to-load trailers, "where to watch" badges, polls, quizzes, spoilers and tables. The admin page lists them under "Interactive extras". Reactions, poll votes and "I'm going" counts live in the `postStats` collection, and article comments in `posts/{postId}/comments`. Add the rules in `firestore.interactive.rules` to your Firestore rules.
+
 ## Deployment checklist
 
 - Add all Firebase variables to the frontend host.
