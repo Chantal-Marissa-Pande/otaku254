@@ -1,6 +1,14 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
 
 interface Message { role: "user" | "assistant"; text: string; }
+
+// On the website the chat API lives on the same domain (/api/chat, a Vercel function).
+// The Android app has no server of its own, so it calls the live site's API.
+// In local web development Vite proxies /api to the Express server (see vite.config.ts).
+const chatEndpoint = Capacitor.isNativePlatform()
+  ? "https://otaku254.vercel.app/api/chat"
+  : "/api/chat";
 const quickPrompts = [
   ["✦", "Recommend anime"], ["📖", "Best manga"], ["🎵", "Top K-pop groups"], ["🌐", "Anime lore"],
 ] as const;
@@ -97,14 +105,17 @@ export default function Chatbot() {
     if (!currentMessage || loading) return;
     setMessages((previous) => [...previous, { role: "user", text: currentMessage }]); setMessage(""); setLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: currentMessage }) });
-      const data = await response.json();
-      if (!response.ok || !data.reply) throw new Error(data.error || "Chat request failed");
+      const response = await fetch(chatEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: currentMessage }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.reply) throw new Error(data.error || "Otaku AI could not answer right now.");
       setMessages((previous) => [...previous, { role: "assistant", text: cleanAssistantText(data.reply) }]);
     } catch (error) {
       console.error("Chat error:", error);
-      const detail = error instanceof Error ? error.message : "Please try again in a moment.";
-      setMessages((previous) => [...previous, { role: "assistant", text: `I couldn't reply just now. ${detail}` }]);
+      // A TypeError here means the request never reached the server (offline, blocked or server down).
+      const detail = error instanceof TypeError
+        ? "I can't reach the Otaku AI server. Check your connection and try again in a moment."
+        : error instanceof Error ? error.message : "Please try again in a moment.";
+      setMessages((previous) => [...previous, { role: "assistant", text: `Sorry, I couldn't reply just now. ${detail}` }]);
     } finally { setLoading(false); }
   };
 
