@@ -1,5 +1,5 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { browserSessionPersistence, getAuth, setPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -14,4 +14,15 @@ const firebaseConfig = {
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
+/*
+ * Keep a login only for the current browser tab session.
+ * Firebase's default ("local") persistence keeps users signed in
+ * on that browser indefinitely, even after closing it. Session
+ * persistence signs the user out when the tab/window is closed,
+ * and moves any existing saved login out of long-term storage.
+ */
+setPersistence(auth, browserSessionPersistence).catch((error) => {
+  console.error("Could not set auth persistence", error);
+});
 export const db = getFirestore(app);
