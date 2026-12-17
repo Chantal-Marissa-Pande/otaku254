@@ -1,6 +1,7 @@
 import BlogCard from "./BlogCard";
 import { usePosts } from "../hooks/usePosts";
 import type { PostCategory } from "../types/post";
+import { usePageMeta } from "../lib/seo";
 
 interface Props {
   category: PostCategory;
@@ -9,6 +10,7 @@ interface Props {
 
 export default function CategoryPage({ category, intro }: Props) {
   const { posts, loading, error } = usePosts();
+  usePageMeta({ title: `${category} news, guides and recommendations`, description: intro });
   const categoryPosts = posts.filter((post) => post.category === category);
 
   return (

@@ -1,5 +1,5 @@
 import CategoryPage from "../components/CategoryPage";
 
 export default function Merch() {
-  return <CategoryPage category="Merch" intro="Practical guides to collecting, gifting and finding fandom merchandise." />;
+  return <CategoryPage category="Merch" intro="Collecting on a budget, gift ideas, spotting fakes and caring for your figures, manga and posters." />;
 }

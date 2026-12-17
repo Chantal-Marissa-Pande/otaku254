@@ -2,10 +2,12 @@ import { useMemo, useState } from "react";
 import BlogCard from "../components/BlogCard";
 import Hero from "../components/Hero";
 import { usePosts } from "../hooks/usePosts";
+import { usePageMeta } from "../lib/seo";
 
 const categories = ["All", "Anime", "Manga", "K-pop", "Merch"];
 export default function Home() {
   const { posts, loading, error } = usePosts();
+  usePageMeta({ path: "/" });
   const [filter, setFilter] = useState("All"); const [search, setSearch] = useState("");
   const filteredPosts = useMemo(() => posts.filter((post) => { const query = search.trim().toLowerCase(); const text = `${post.title} ${post.description} ${post.tags?.join(" ") || ""}`.toLowerCase(); return (filter === "All" || post.category === filter) && (!query || text.includes(query)); }), [filter, posts, search]);
   const featuredPosts = filteredPosts.filter((post) => post.featured); const latestPosts = filteredPosts.filter((post) => !post.featured);

@@ -1,4 +1,7 @@
+import { usePageMeta } from "../lib/seo";
+
 export default function About() {
+  usePageMeta({ title: "About", description: "Otaku254 is a Nairobi-made home for anime, manga and K-pop fans in Kenya, with articles, a fan community and Otaku AI." });
   return (
     <main className="theme-page min-h-screen">
 

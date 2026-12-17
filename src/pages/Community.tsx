@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "../firebase";
+import { usePageMeta } from "../lib/seo";
 
 import CategoryFilter from "../components/community/CategoryFilter";
 import CreatePost from "../components/community/CreatePost";
@@ -69,6 +70,7 @@ function formatTime(timestamp: CommunityTimestamp) {
 
 
 export default function Community() {
+  usePageMeta({ title: "Community", description: "Join Kenyan anime, manga and K-pop fans on Otaku254: share posts, recommendations and fan art, and talk about your favourite series." });
 
   const [posts, setPosts] =
     useState<CommunityPostData[]>([]);
