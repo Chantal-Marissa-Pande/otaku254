@@ -5,7 +5,6 @@ import { usePosts } from "../hooks/usePosts";
 import { readTimeFor } from "../lib/readTime";
 import { usePageMeta } from "../lib/seo";
 import AdminUsers from "../components/admin/AdminUsers";
-import { READY_THUMBNAILS } from "../lib/readyThumbnails";
 import { POST_CATEGORIES, type Post, type PostCategory } from "../types/post";
 
 interface FormState {
@@ -108,24 +107,6 @@ export default function Admin() {
     }
   };
 
-  // New thumbnails in public/images/posts that aren't on their posts yet.
-  const pendingThumbnails = posts.filter((post) => READY_THUMBNAILS[post.id] && !(post.image || "").endsWith(READY_THUMBNAILS[post.id]));
-  const [applying, setApplying] = useState(false);
-  const applyThumbnails = async () => {
-    setApplying(true); setNotice("");
-    let done = 0;
-    try {
-      for (const post of pendingThumbnails) {
-        await updateDoc(doc(db, "posts", post.id), { image: `https://otaku254.vercel.app${READY_THUMBNAILS[post.id]}`, updatedAt: Date.now() });
-        done += 1;
-      }
-      setNotice(`Updated the thumbnail on ${done} post${done === 1 ? "" : "s"}.`);
-    } catch (applyError) {
-      console.error(applyError);
-      setNotice(`Updated ${done} thumbnails, then hit an error. Check you're signed in as an admin and try again.`);
-    } finally { setApplying(false); reload(); }
-  };
-
   const removePost = async (post: Post) => {
     if (!window.confirm(`Delete "${post.title}"? This cannot be undone.`)) return;
     try {
@@ -203,7 +184,6 @@ export default function Admin() {
       <section className="mt-12">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-extrabold">All posts ({posts.length})</h2>
-          {pendingThumbnails.length > 0 && <button onClick={applyThumbnails} disabled={applying} className="primary-action">{applying ? "Updating…" : `Use the ${pendingThumbnails.length} new thumbnails`}</button>}
           <input value={filter} onChange={(e) => setFilter(e.target.value)} className="form-field max-w-xs" placeholder="Filter by title, category or tag" aria-label="Filter posts" />
         </div>
         {loading && <div className="empty-state">Loading posts…</div>}
