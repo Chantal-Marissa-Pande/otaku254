@@ -1,7 +1,6 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { browserSessionPersistence, getAuth, setPersistence } from "firebase/auth";
+import { browserLocalPersistence, browserSessionPersistence, getAuth, setPersistence } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -12,20 +11,21 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 
 /*
- * Keep a login only for the current browser tab session.
- * Firebase's default ("local") persistence keeps users signed in
- * on that browser indefinitely, even after closing it. Session
- * persistence signs the user out when the tab/window is closed,
- * and moves any existing saved login out of long-term storage.
+ * By default a login lasts only for the current browser tab: closing it signs
+ * the user out, which is safer on shared or cyber-cafe computers.
+ * "Remember me" at login switches to local persistence, which keeps the user
+ * signed in on that device until they log out.
  */
-setPersistence(auth, browserSessionPersistence).catch((error) => {
+export const REMEMBER_KEY = "otaku-remember-me";
+export function rememberedLogin() {
+  try { return localStorage.getItem(REMEMBER_KEY) === "1"; } catch { return false; }
+}
+setPersistence(auth, rememberedLogin() ? browserLocalPersistence : browserSessionPersistence).catch((error) => {
   console.error("Could not set auth persistence", error);
 });
 export const db = getFirestore(app);
-// Video uploads in the weekly community thread. Needs Firebase Storage switched on.
-export const storage = getStorage(app);

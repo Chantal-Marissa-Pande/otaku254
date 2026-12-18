@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   Routes,
   Route,
@@ -16,23 +16,23 @@ import {
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import Chatbot from "./components/Chatbot";
+const Chatbot = lazy(() => import("./components/Chatbot"));
 
 import Home from "./pages/Home";
-import Anime from "./pages/Anime";
-import Manga from "./pages/Manga";
-import Kpop from "./pages/Kpop";
-import Merch from "./pages/Merch";
-import Events from "./pages/Events";
-import About from "./pages/About";
-import PostPage from "./pages/PostPage";
-import TagPage from "./pages/TagPage";
-import Admin from "./pages/Admin";
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-import Community from "./pages/Community";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
+const Anime = lazy(() => import("./pages/Anime"));
+const Manga = lazy(() => import("./pages/Manga"));
+const Kpop = lazy(() => import("./pages/Kpop"));
+const Merch = lazy(() => import("./pages/Merch"));
+const Events = lazy(() => import("./pages/Events"));
+const About = lazy(() => import("./pages/About"));
+const PostPage = lazy(() => import("./pages/PostPage"));
+const TagPage = lazy(() => import("./pages/TagPage"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Register = lazy(() => import("./pages/Register"));
+const Login = lazy(() => import("./pages/Login"));
+const Community = lazy(() => import("./pages/Community"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Settings = lazy(() => import("./pages/Settings"));
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -226,6 +226,8 @@ export default function App() {
       <Navbar />
 
       <main className="flex-grow">
+        {/* Pages other than Home load only when first opened, to keep the first visit light on mobile data. */}
+        <Suspense fallback={<div className="page-shell"><div className="mx-auto max-w-3xl space-y-4" role="status" aria-label="Loading"><div className="skeleton h-10 w-2/3" /><div className="skeleton h-4 w-full" /><div className="skeleton h-4 w-5/6" /></div></div>}>
         <Routes>
 
           {/* PUBLIC PAGES */}
@@ -316,10 +318,13 @@ export default function App() {
           />
 
         </Routes>
+        </Suspense>
       </main>
 
       {!hideChatbot && (
-        <Chatbot />
+        <Suspense fallback={null}>
+          <Chatbot />
+        </Suspense>
       )}
 
       <Footer />

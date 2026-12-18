@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { browserLocalPersistence, browserSessionPersistence, setPersistence, signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { FirebaseError } from "firebase/app";
-import { auth, db } from "../firebase";
+import { auth, db, REMEMBER_KEY, rememberedLogin } from "../firebase";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(rememberedLogin);
 
   const navigate = useNavigate();
 
@@ -20,6 +21,10 @@ export default function Login() {
 
     try {
       setLoading(true);
+
+      // "Remember me" keeps this device signed in; otherwise the login ends with the tab.
+      try { localStorage.setItem(REMEMBER_KEY, remember ? "1" : "0"); } catch { /* storage blocked */ }
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
 
       // Sign in with Firebase Authentication
       const userCredential =
@@ -114,6 +119,12 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             className="form-field"
           />
+
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Remember me on this device
+            <span className="text-[var(--otaku-muted)]">(not on shared computers)</span>
+          </label>
 
           {/* LOGIN */}
           <button
