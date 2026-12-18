@@ -15,7 +15,7 @@ export default function BlogCard({ id, title, description, image, category, read
   const isEvent = category === "Events" && eventDate;
   return <Link to={`/post/${id}`} className="story-card group">
     {image && !imageFailed
-      ? <div className="relative h-52 overflow-hidden"><img src={image} alt={title} loading="lazy" onError={() => setImageFailed(true)} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /><span className="category-badge">{category}</span></div>
+      ? <div className="relative h-52 overflow-hidden bg-black"><img src={image} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" /><img src={image} alt={title} loading="lazy" onError={() => setImageFailed(true)} className="relative h-full w-full object-contain transition duration-500 group-hover:scale-105" /><span className="category-badge">{category}</span></div>
       : <div className="card-placeholder"><span className="category-badge">{category}</span><span>✦</span></div>}
     <div className="p-5">
       <div className="mb-3 flex items-center justify-between gap-3 text-xs font-semibold text-[var(--otaku-accent)]">

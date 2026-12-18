@@ -12,6 +12,7 @@ import { usePosts } from "../hooks/usePosts";
 import { usePageMeta } from "../lib/seo";
 import { readTimeFor } from "../lib/readTime";
 import { formatDate, todayIso } from "../lib/dates";
+import { describeSocial } from "../lib/social";
 
 const categoryPaths: Record<string, string> = { Anime: "/anime", Manga: "/manga", "K-pop": "/kpop", Merch: "/merch", Events: "/events" };
 
@@ -53,6 +54,11 @@ function googleCalendarLink(post: Post) {
   const end = `${next.getFullYear()}${String(next.getMonth() + 1).padStart(2, "0")}${String(next.getDate()).padStart(2, "0")}`;
   const params = new URLSearchParams({ action: "TEMPLATE", text: post.title, dates: `${day}/${end}`, details: `${post.description}\n\n${window.location.href}`, location: post.venue || "" });
   return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+function ticketLabel(url: string) {
+  const social = describeSocial(url);
+  return social && social.site !== new URL(url).hostname.replace(/^www\./, "") ? `${social.handle ? `${social.handle} on ` : ""}${social.site}` : "Official page";
 }
 
 function GoingButton({ postId, count }: { postId: string; count: number }) {
@@ -159,12 +165,16 @@ export default function PostPage() {
         {published && <span>· {formatDate(published.getTime())}</span>}
         {readTime && <span>· {readTime}</span>}
       </div>
-      {post.image && <img src={post.image} alt={post.title} className="mb-3 mt-9 h-72 w-full rounded-3xl object-cover shadow-2xl" />}
+      {/* The whole image is shown (posters and covers aren't cropped), over a blurred copy that fills the frame. */}
+      {post.image && <div className="relative mb-3 mt-9 h-72 overflow-hidden rounded-3xl bg-black shadow-2xl sm:h-96">
+        <img src={post.image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+        <img src={post.image} alt={post.title} className="relative h-full w-full object-contain" />
+      </div>}
       <p className="mt-7 text-xl leading-8 text-[var(--otaku-muted)]">{post.description}</p>
       {isEvent && <dl className="mt-7 grid gap-4 rounded-2xl border border-[var(--otaku-border)] bg-[var(--otaku-surface)] p-5 sm:grid-cols-3">
         <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Date</dt><dd className="mt-1 font-semibold">{formatDate(post.eventDate)}</dd></div>
         {post.venue && <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Venue</dt><dd className="mt-1 font-semibold">{post.venue}</dd></div>}
-        {post.ticketUrl && <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Tickets and info</dt><dd className="mt-1"><a href={post.ticketUrl} target="_blank" rel="noreferrer" className="font-semibold text-[var(--otaku-accent)] underline">Official page</a></dd></div>}
+        {post.ticketUrl && <div><dt className="text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Tickets and info</dt><dd className="mt-1"><a href={post.ticketUrl} target="_blank" rel="noreferrer" className="font-semibold text-[var(--otaku-accent)] underline">{ticketLabel(post.ticketUrl)}</a></dd></div>}
       </dl>}
       {isEvent && <div className="mt-4 flex flex-wrap items-center gap-2">
         <GoingButton key={`going-${post.id}`} postId={post.id} count={stats.going || 0} />
