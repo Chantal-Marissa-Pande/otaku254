@@ -16,6 +16,8 @@ export interface Post {
   readTime?: string;
   /** Posts without a status are treated as published. */
   status?: "draft" | "published";
+  /** Scheduled posts: hidden from readers until this time (ms since 1970). */
+  publishAt?: number;
   /** Events only: ISO date (YYYY-MM-DD), venue and ticket or info link. */
   eventDate?: string;
   venue?: string;

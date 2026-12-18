@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 
 import type { Post } from "../types/post";
+import { isLive } from "../lib/schedule";
 
 /** Published posts, newest first. Pass includeDrafts for the admin page. */
 export function usePosts({ includeDrafts = false }: { includeDrafts?: boolean } = {}) {
@@ -27,7 +28,7 @@ export function usePosts({ includeDrafts = false }: { includeDrafts?: boolean } 
           id: doc.id,
           ...doc.data(),
         })) as Post[];
-        const visible = includeDrafts ? data : data.filter((post) => post.status !== "draft");
+        const visible = includeDrafts ? data : data.filter((post) => isLive(post));
 
         // SORT NEWEST FIRST
         visible.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));

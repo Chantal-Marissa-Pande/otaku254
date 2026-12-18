@@ -13,7 +13,7 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { auth, db } from "../firebase";
 
@@ -399,6 +399,10 @@ export default function Profile() {
               Member of the Otaku254
               community
             </p>
+
+            <Link to={`/u/${user.uid}`} className="mt-3 inline-block text-sm font-semibold text-[var(--otaku-accent)] hover:underline">
+              View your public profile and badges →
+            </Link>
 
           </div>
 

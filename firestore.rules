@@ -114,7 +114,32 @@ service cloud.firestore {
       allow delete: if ownsExisting() || isAdmin();
     }
 
-    // Reaction, poll and "I'm going" counters, one document per article.
+    // Reports from fans: any signed-in fan can file one; only admins read and settle them.
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['path', 'author', 'excerpt', 'link', 'reason', 'reporterUid', 'status', 'createdAt'])
+        && request.resource.data.status == 'open'
+        && shortText('path', 300) && shortText('author', 60) && shortText('excerpt', 300)
+        && shortText('link', 300) && shortText('reason', 80)
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Public fan profiles (badges, bio, fandoms, events). Anyone can view;
+    // only the fan edits their own. Emails and roles stay in users/{uid}.
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['username', 'bio', 'fandoms', 'going', 'joinedAt'])
+        && request.resource.data.get('username', '') is string && request.resource.data.get('username', '').size() <= 60
+        && request.resource.data.get('bio', '') is string && request.resource.data.get('bio', '').size() <= 300
+        && request.resource.data.get('fandoms', []) is list && request.resource.data.get('fandoms', []).size() <= 6
+        && request.resource.data.get('going', []) is list && request.resource.data.get('going', []).size() <= 200;
+      allow delete: if (signedIn() && request.auth.uid == userId) || isAdmin();
+    }
+
+    // Reaction, poll, "I'm going" and view counters, one document per article.
     // Each write may move one counter up or down by one, never below zero.
     match /postStats/{postId} {
       allow read: if true;
@@ -126,7 +151,7 @@ service cloud.firestore {
         || isAdmin();
       allow delete: if isAdmin();
 
-      function validKey(key) { return key.matches('^(r_[a-z]+|poll[0-9]+_[0-9]+|going)$'); }
+      function validKey(key) { return key.matches('^(r_[a-z]+|poll[0-9]+_[0-9]+|going|views)$'); }
       function oneStep(key) {
         let before = resource.data.get(key, 0);
         let after = request.resource.data.get(key, 0);

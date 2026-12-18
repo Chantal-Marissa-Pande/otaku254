@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import UserLink from "../UserLink";
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
 import { db } from "../../firebase";
 import { permissionsFor, useCurrentUser } from "../../hooks/useCurrentUser";
@@ -51,7 +52,7 @@ export default function PostComments({ postId }: { postId: string }) {
     try { await deleteDoc(doc(db, "posts", postId, "comments", comment.id)); } catch (deleteError) { console.error(deleteError); }
   };
 
-  return <section className="mt-14" aria-labelledby="comments-heading">
+  return <section id="comments" className="mt-14 scroll-mt-24" aria-labelledby="comments-heading">
     <h2 id="comments-heading" className="text-2xl font-extrabold">Comments {comments.length > 0 && <span className="text-[var(--otaku-muted)]">({comments.length})</span>}</h2>
     <div className="mt-5 space-y-4">
       {comments.length === 0 && <p className="text-[var(--otaku-muted)]">No comments yet. Be the first to share your take!</p>}
@@ -59,10 +60,10 @@ export default function PostComments({ postId }: { postId: string }) {
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[image:var(--otaku-gradient)] text-sm font-bold text-white" aria-hidden="true">{comment.username.slice(0, 2).toUpperCase()}</div>
         <div className="min-w-0 flex-1 rounded-2xl border border-[var(--otaku-border)] bg-[var(--otaku-surface)] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="font-bold">{comment.username}</span>
+            <UserLink uid={comment.uid} name={comment.username} />
             <span className="text-[var(--otaku-muted)]">{timeAgo(comment.createdAt)}</span>
             {comment.editedAt && <span className="text-xs text-[var(--otaku-muted)]">(edited)</span>}
-            {editingId !== comment.id && <OwnerActions {...permissionsFor(current, comment.uid)} isAdminAction={isAdmin && user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => remove(comment)} />}
+            {editingId !== comment.id && <OwnerActions {...permissionsFor(current, comment.uid)} isAdminAction={isAdmin && user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => remove(comment)} report={{ path: `posts/${postId}/comments/${comment.id}`, author: comment.username, excerpt: comment.text, link: `/post/${postId}#comments` }} />}
           </div>
           {editingId === comment.id
             ? <InlineEditor initial={comment.text} onCancel={() => setEditingId(null)} onSave={async (updated) => { await updateDoc(doc(db, "posts", postId, "comments", comment.id), { text: updated, editedAt: serverTimestamp() }); setEditingId(null); }} />

@@ -1,0 +1,17 @@
+{
+  "name": "Otaku254: Anime, Manga & K-pop from Kenya",
+  "short_name": "Otaku254",
+  "description": "Kenya's home for anime, manga and K-pop: watch guides, events, community and Otaku AI.",
+  "id": "/",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f0f1a",
+  "theme_color": "#0f0f1a",
+  "categories": ["entertainment", "news", "social"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

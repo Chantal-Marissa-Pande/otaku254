@@ -1,10 +1,16 @@
-import { useMemo, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { useEffect, useMemo, useState } from "react";
+import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import { usePosts } from "../hooks/usePosts";
 import { readTimeFor } from "../lib/readTime";
 import { usePageMeta } from "../lib/seo";
 import AdminUsers from "../components/admin/AdminUsers";
+import AdminReports from "../components/admin/AdminReports";
+import AdminDigest from "../components/admin/AdminDigest";
+import ImageUpload from "../components/admin/ImageUpload";
+import ArticleBody from "../components/article/ArticleBody";
+import { isScheduled } from "../lib/schedule";
+import { formatDate } from "../lib/dates";
 import { POST_CATEGORIES, type Post, type PostCategory } from "../types/post";
 
 interface FormState {
@@ -20,12 +26,30 @@ interface FormState {
   eventDate: string;
   venue: string;
   ticketUrl: string;
+  /** "YYYY-MM-DDTHH:mm" in the admin's local time, or "" to publish straight away. */
+  publishAt: string;
 }
 
 const emptyForm: FormState = {
   title: "", category: "Anime", description: "", content: "", image: "", author: "",
-  tags: "", featured: false, status: "published", eventDate: "", venue: "", ticketUrl: "",
+  tags: "", featured: false, status: "published", eventDate: "", venue: "", ticketUrl: "", publishAt: "",
 };
+
+/** A timestamp as the value a datetime-local input expects, in local time. */
+function toLocalInput(time?: number) {
+  if (!time) return "";
+  const date = new Date(time);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+type Stats = Record<string, Record<string, number>>;
+
+/** Views and total emoji reactions for one post. */
+function statsFor(stats: Stats, id: string) {
+  const entry = stats[id] || {};
+  const reactions = Object.entries(entry).filter(([key]) => key.startsWith("r_")).reduce((sum, [, value]) => sum + (Number(value) || 0), 0);
+  return { views: Number(entry.views) || 0, reactions, going: Number(entry.going) || 0 };
+}
 
 function formFromPost(post: Post): FormState {
   return {
@@ -41,6 +65,7 @@ function formFromPost(post: Post): FormState {
     eventDate: post.eventDate || "",
     venue: post.venue || "",
     ticketUrl: post.ticketUrl || "",
+    publishAt: isScheduled(post) ? toLocalInput(post.publishAt) : "",
   };
 }
 
@@ -52,14 +77,25 @@ export default function Admin() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [filter, setFilter] = useState("");
+  const [previewing, setPreviewing] = useState(false);
+  const [stats, setStats] = useState<Stats>({});
+  const [sortBy, setSortBy] = useState<"newest" | "views" | "reactions">("newest");
+
+  useEffect(() => {
+    getDocs(collection(db, "postStats"))
+      .then((snapshot) => setStats(Object.fromEntries(snapshot.docs.map((item) => [item.id, item.data() as Record<string, number>]))))
+      .catch((statsError) => console.warn("Could not load post stats", statsError));
+  }, []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
   const readTime = readTimeFor(form.content) || "";
 
   const listed = useMemo(() => {
     const query = filter.trim().toLowerCase();
-    return query ? posts.filter((post) => `${post.title} ${post.category} ${(post.tags || []).join(" ")}`.toLowerCase().includes(query)) : posts;
-  }, [filter, posts]);
+    const found = query ? posts.filter((post) => `${post.title} ${post.category} ${(post.tags || []).join(" ")}`.toLowerCase().includes(query)) : posts;
+    if (sortBy === "newest") return found;
+    return [...found].sort((a, b) => statsFor(stats, b.id)[sortBy] - statsFor(stats, a.id)[sortBy]);
+  }, [filter, posts, sortBy, stats]);
 
   const startEdit = (post: Post) => {
     setEditingId(post.id);
@@ -68,11 +104,13 @@ export default function Admin() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const resetForm = () => { setEditingId(null); setForm(emptyForm); };
+  const resetForm = () => { setEditingId(null); setForm(emptyForm); setPreviewing(false); };
 
   const savePost = async () => {
     if (!form.title.trim() || !form.content.trim()) { setNotice("Title and content are required."); return; }
     if (form.category === "Events" && !form.eventDate) { setNotice("Events need a date."); return; }
+    const publishAt = form.publishAt ? new Date(form.publishAt).getTime() : 0;
+    if (form.publishAt && !(publishAt > Date.now())) { setNotice("Pick a publish time in the future, or clear it to publish now."); return; }
     setSaving(true);
     const data = {
       title: form.title.trim(),
@@ -88,14 +126,18 @@ export default function Admin() {
       eventDate: form.category === "Events" ? form.eventDate : "",
       venue: form.category === "Events" ? form.venue.trim() : "",
       ticketUrl: form.category === "Events" ? form.ticketUrl.trim() : "",
+      // A scheduled post goes live by itself at publishAt, and is dated then.
+      publishAt: publishAt || 0,
+      ...(publishAt ? { createdAt: publishAt } : {}),
     };
     try {
       if (editingId) {
         await updateDoc(doc(db, "posts", editingId), { ...data, updatedAt: Date.now() });
         setNotice(`Saved "${data.title}".`);
       } else {
-        await addDoc(collection(db, "posts"), { ...data, createdAt: Date.now() });
-        setNotice(data.status === "draft" ? `Saved "${data.title}" as a draft.` : `Published "${data.title}".`);
+        await addDoc(collection(db, "posts"), { createdAt: Date.now(), ...data });
+        setNotice(data.status === "draft" ? `Saved "${data.title}" as a draft.`
+          : publishAt ? `Scheduled "${data.title}" for ${new Date(publishAt).toLocaleString()}.` : `Published "${data.title}".`);
       }
       resetForm();
       reload();
@@ -145,7 +187,10 @@ export default function Admin() {
           <label className="text-sm font-semibold">Tickets or info link<input value={form.ticketUrl} className="form-field mt-1" placeholder="https://…" onChange={(e) => set("ticketUrl", e.target.value)} /></label>
         </div>}
 
-        <input value={form.image} className="form-field" placeholder="Image URL (use your own or licensed images, not Google thumbnails)" onChange={(e) => set("image", e.target.value)} />
+        <div className="flex flex-wrap items-center gap-3">
+          <input value={form.image} className="form-field min-w-0 flex-1" placeholder="Image URL (use your own or licensed images, not Google thumbnails)" onChange={(e) => set("image", e.target.value)} />
+          <ImageUpload onUploaded={(url) => set("image", url)} />
+        </div>
         {form.image && <img src={form.image} alt="" className="h-40 w-full rounded-2xl object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} onLoad={(e) => { e.currentTarget.style.display = ""; }} />}
 
         <input value={form.tags} className="form-field" placeholder="Tags, comma separated (e.g. shonen, beginners, kenya)" onChange={(e) => set("tags", e.target.value)} />
@@ -173,18 +218,45 @@ export default function Admin() {
           <label className="flex items-center gap-3"><input type="checkbox" checked={form.featured} onChange={(e) => set("featured", e.target.checked)} /> Featured on the home page</label>
           <label className="flex items-center gap-3"><input type="checkbox" checked={form.status === "draft"} onChange={(e) => set("status", e.target.checked ? "draft" : "published")} /> Save as draft (hidden from readers)</label>
         </div>
+        {form.status !== "draft" && <label className="block text-sm font-semibold">
+          Publish later (optional)
+          <span className="mt-1 flex flex-wrap items-center gap-3">
+            <input type="datetime-local" value={form.publishAt} className="form-field max-w-xs" onChange={(e) => set("publishAt", e.target.value)} />
+            {form.publishAt && <button type="button" onClick={() => set("publishAt", "")} className="text-sm text-[var(--otaku-accent)] hover:underline">Publish now instead</button>}
+          </span>
+          <span className="mt-1 block font-normal text-[var(--otaku-muted)]">The post stays hidden from readers until then, and goes live by itself.</span>
+        </label>}
+
+        <button type="button" onClick={() => setPreviewing((value) => !value)} className="secondary-button">{previewing ? "Hide preview" : "Preview how readers will see it"}</button>
+        {previewing && <div className="rounded-3xl border border-dashed border-[var(--otaku-accent)] p-5" aria-label="Post preview">
+          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-[var(--otaku-accent)]">Preview (polls and buttons don't count here)</p>
+          <h1 className="text-3xl font-black leading-tight">{form.title || "Untitled post"}</h1>
+          {form.description && <p className="mt-3 text-lg text-[var(--otaku-muted)]">{form.description}</p>}
+          {form.image && <div className="relative mt-5 h-64 overflow-hidden rounded-3xl bg-black">
+            <img src={form.image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+            <img src={form.image} alt="" className="relative h-full w-full object-contain" />
+          </div>}
+          <div className="pointer-events-none mt-6"><ArticleBody key={`preview-${form.content.length}`} postId="admin-preview" content={form.content} stats={{}} /></div>
+        </div>}
 
         {notice && <p className="rounded-xl bg-purple-500/10 px-4 py-3 text-sm font-semibold text-[var(--otaku-accent)]" role="status">{notice}</p>}
 
         <button onClick={savePost} disabled={saving} className="primary-action w-full">
-          {saving ? "Saving…" : editingId ? "Save changes" : form.status === "draft" ? "Save draft" : "Publish post"}
+          {saving ? "Saving…" : editingId ? "Save changes" : form.status === "draft" ? "Save draft" : form.publishAt ? "Schedule post" : "Publish post"}
         </button>
       </div>
 
       <section className="mt-12">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-extrabold">All posts ({posts.length})</h2>
-          <input value={filter} onChange={(e) => setFilter(e.target.value)} className="form-field max-w-xs" placeholder="Filter by title, category or tag" aria-label="Filter posts" />
+          <div className="flex flex-wrap gap-3">
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="form-field w-auto" aria-label="Sort posts">
+              <option value="newest">Newest first</option>
+              <option value="views">Most viewed</option>
+              <option value="reactions">Most reactions</option>
+            </select>
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} className="form-field max-w-xs" placeholder="Filter by title, category or tag" aria-label="Filter posts" />
+          </div>
         </div>
         {loading && <div className="empty-state">Loading posts…</div>}
         {error && <p className="text-red-500">{error}</p>}
@@ -195,12 +267,15 @@ export default function Admin() {
               (post.content || "").length < 1400 && "short",
               /gstatic\.com|encrypted-tbn/.test(post.image || "") && "Google thumbnail image",
             ].filter(Boolean);
+            const { views, reactions, going } = statsFor(stats, post.id);
             return <li key={post.id} className="theme-card flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--otaku-border)] p-4">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{post.title}</p>
                 <p className="text-sm text-[var(--otaku-muted)]">
                   {post.category}
                   {post.status === "draft" && " · Draft"}
+                  {post.status !== "draft" && isScheduled(post) && ` · Scheduled for ${formatDate(post.publishAt)} ${new Date(post.publishAt || 0).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+                  {` · 👁 ${views} views · ${reactions} reactions`}{going > 0 && ` · ${going} going`}
                   {post.featured && " · Featured"}
                   {needsWork.length > 0 && <span className="text-amber-600 dark:text-amber-400"> · Needs: {needsWork.join(", ")}</span>}
                 </p>
@@ -213,6 +288,8 @@ export default function Admin() {
         </ul>
       </section>
 
+      <AdminReports />
+      <AdminDigest posts={posts} />
       <AdminUsers />
     </div></main>
   );

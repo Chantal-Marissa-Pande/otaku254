@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import UserLink from "../UserLink";
 import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, type Timestamp } from "firebase/firestore";
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { db } from "../../firebase";
@@ -185,10 +186,10 @@ export default function WeeklyThread() {
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[image:var(--otaku-gradient)] text-sm font-bold text-white" aria-hidden="true">{reply.username.slice(0, 2).toUpperCase()}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-bold">{reply.username}</span>
+              <UserLink uid={reply.uid} name={reply.username} />
               <span className="text-[var(--otaku-muted)]">{timeAgo(reply.createdAt)}</span>
               {reply.editedAt && <span className="text-xs text-[var(--otaku-muted)]">(edited)</span>}
-              {editingId !== reply.id && <OwnerActions {...permissionsFor(current, reply.uid)} isAdminAction={isAdmin && user?.uid !== reply.uid} onEdit={() => setEditingId(reply.id)} onDelete={() => remove(reply)} />}
+              {editingId !== reply.id && <OwnerActions {...permissionsFor(current, reply.uid)} isAdminAction={isAdmin && user?.uid !== reply.uid} onEdit={() => setEditingId(reply.id)} onDelete={() => remove(reply)} report={{ path: `weeklyThreads/${thread.id}/replies/${reply.id}`, author: reply.username, excerpt: reply.text || reply.videoLink || "(video)", link: "/community#weekly" }} />}
             </div>
             {editingId === reply.id
               ? <InlineEditor initial={reply.text || ""} onCancel={() => setEditingId(null)} onSave={async (updated) => { await updateDoc(doc(db, "weeklyThreads", thread.id, "replies", reply.id), { text: updated, editedAt: serverTimestamp() }); setEditingId(null); }} />

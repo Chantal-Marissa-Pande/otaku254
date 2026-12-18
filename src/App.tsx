@@ -17,6 +17,8 @@ import {
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 const Chatbot = lazy(() => import("./components/Chatbot"));
+import InstallPrompt from "./components/InstallPrompt";
+import { Analytics } from "@vercel/analytics/react";
 
 import Home from "./pages/Home";
 const Anime = lazy(() => import("./pages/Anime"));
@@ -27,6 +29,7 @@ const Events = lazy(() => import("./pages/Events"));
 const About = lazy(() => import("./pages/About"));
 const PostPage = lazy(() => import("./pages/PostPage"));
 const TagPage = lazy(() => import("./pages/TagPage"));
+const FanProfile = lazy(() => import("./pages/FanProfile"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Register = lazy(() => import("./pages/Register"));
 const Login = lazy(() => import("./pages/Login"));
@@ -282,6 +285,11 @@ export default function App() {
             element={<Community />}
           />
 
+          <Route
+            path="/u/:uid"
+            element={<FanProfile />}
+          />
+
           {/* AUTHENTICATION */}
 
           <Route
@@ -320,6 +328,10 @@ export default function App() {
         </Routes>
         </Suspense>
       </main>
+
+      <InstallPrompt />
+      {/* Page views for the Vercel dashboard (Analytics tab); no cookies. */}
+      <Analytics />
 
       {!hideChatbot && (
         <Suspense fallback={null}>

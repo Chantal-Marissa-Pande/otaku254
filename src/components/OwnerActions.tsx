@@ -1,11 +1,16 @@
 import { useState } from "react";
+import { ReportButton, type ReportTarget } from "./ReportButton";
 
 /** "Edit" / "Delete" links, shown only when the signed-in user may use them. */
-export function OwnerActions({ canEdit, canDelete, onEdit, onDelete, isAdminAction }: {
+export function OwnerActions({ canEdit, canDelete, onEdit, onDelete, isAdminAction, report }: {
   canEdit: boolean; canDelete: boolean; onEdit?: () => void; onDelete: () => void; isAdminAction?: boolean;
+  /** Lets signed-in fans flag someone else's content for the admins. */
+  report?: ReportTarget;
 }) {
-  if (!canEdit && !canDelete) return null;
+  const showReport = Boolean(report) && !canEdit;
+  if (!canEdit && !canDelete && !showReport) return null;
   return <span className="ml-auto flex items-center gap-3 text-xs font-semibold">
+    {showReport && report && <ReportButton target={report} />}
     {canEdit && onEdit && <button onClick={onEdit} className="text-[var(--otaku-accent)] hover:underline">Edit</button>}
     {canDelete && <button onClick={onDelete} className="text-red-500 hover:underline" title={isAdminAction ? "Delete as admin" : undefined}>{isAdminAction ? "Delete (admin)" : "Delete"}</button>}
   </span>;

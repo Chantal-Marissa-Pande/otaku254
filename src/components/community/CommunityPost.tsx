@@ -1,3 +1,4 @@
+import UserLink from "../UserLink";
 import { useState } from "react";
 import CommentSection from "./CommentSection";
 import { permissionsFor, type CurrentUser } from "../../hooks/useCurrentUser";
@@ -70,7 +71,7 @@ export default function CommunityPost({
 
         <div>
           <h3 className="font-semibold">
-            {post.username}
+            <UserLink uid={post.uid} name={post.username} className="" />
           </h3>
 
           <p className="text-sm text-[var(--otaku-muted)]">
@@ -82,7 +83,7 @@ export default function CommunityPost({
           {post.category}
         </span>
 
-        {!editing && <OwnerActions {...permissionsFor(viewer, post.uid)} isAdminAction={isAdminAction} onEdit={() => setEditing(true)} onDelete={onDeletePost} />}
+        {!editing && <OwnerActions {...permissionsFor(viewer, post.uid)} isAdminAction={isAdminAction} onEdit={() => setEditing(true)} onDelete={onDeletePost} report={{ path: `communityPosts/${post.id}`, author: post.username, excerpt: post.content, link: "/community" }} />}
 
       </div>
 
@@ -130,6 +131,7 @@ export default function CommunityPost({
       {/* Comments */}
       {commentsOpen && (
         <CommentSection
+          postId={post.id}
           comments={post.comments}
           commentInput={commentInput}
           onCommentChange={onCommentChange}

@@ -13,6 +13,8 @@ import { usePageMeta } from "../lib/seo";
 import { readTimeFor } from "../lib/readTime";
 import { formatDate, todayIso } from "../lib/dates";
 import { describeSocial } from "../lib/social";
+import { setGoingOnProfile } from "../lib/profiles";
+import { isScheduled } from "../lib/schedule";
 
 const categoryPaths: Record<string, string> = { Anime: "/anime", Manga: "/manga", "K-pop": "/kpop", Merch: "/merch", Events: "/events" };
 
@@ -65,7 +67,7 @@ function GoingButton({ postId, count }: { postId: string; count: number }) {
   const [going, setGoing] = useLocalState<Record<string, boolean>>("otaku-going", {});
   const isGoing = Boolean(going[postId]);
   const shown = isGoing ? Math.max(count, 1) : count;
-  const toggle = () => { setGoing({ ...going, [postId]: !isGoing }); bumpStat(postId, "going", isGoing ? -1 : 1); };
+  const toggle = () => { setGoing({ ...going, [postId]: !isGoing }); bumpStat(postId, "going", isGoing ? -1 : 1); setGoingOnProfile(postId, !isGoing); };
   return <button onClick={toggle} aria-pressed={isGoing} className={`reaction-button ${isGoing ? "active" : ""}`}>
     🙋 {isGoing ? "I'm going!" : "I'm going"}{shown > 0 && <small>{shown} going</small>}
   </button>;
@@ -95,6 +97,14 @@ export default function PostPage() {
     };
     fetchPost();
   }, [id]);
+
+  // One view per article per browser session, for the admin's stats.
+  useEffect(() => {
+    if (!post?.id || post.status === "draft" || isScheduled(post)) return;
+    const key = `otaku-viewed-${post.id}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { return; }
+    bumpStat(post.id, "views", 1);
+  }, [post]);
 
   usePageMeta({
     title: post?.title ?? (loading ? undefined : "Article not found"),
@@ -156,6 +166,7 @@ export default function PostPage() {
   return (
     <article className="page-shell"><div className="mx-auto max-w-3xl">
       <ReadingProgress />
+      {post.status !== "draft" && isScheduled(post) && <p className="mb-6 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-700 dark:text-amber-300">Scheduled: readers can't find this post until {new Date(post.publishAt || 0).toLocaleString()}.</p>}
       {post.status === "draft" && <p className="mb-6 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-700 dark:text-amber-300">Draft: readers can't find this post until it is published.</p>}
       <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       <Link to={categoryPath} className="eyebrow">← {post.category}</Link>

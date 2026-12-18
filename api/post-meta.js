@@ -29,6 +29,8 @@ async function loadPost(id) {
   const fields = (await response.json()).fields || {};
   const text = (name) => fields[name]?.stringValue || "";
   if (text("status") === "draft") return null;
+  const publishAt = Number(fields.publishAt?.integerValue ?? fields.publishAt?.doubleValue ?? 0);
+  if (publishAt > Date.now()) return null;
   return { title: text("title"), description: text("description"), image: text("image"), category: text("category") };
 }
 

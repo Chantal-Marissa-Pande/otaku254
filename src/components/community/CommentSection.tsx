@@ -1,3 +1,4 @@
+import UserLink from "../UserLink";
 import { useState } from "react";
 import { permissionsFor, type CurrentUser } from "../../hooks/useCurrentUser";
 import { InlineEditor, OwnerActions } from "../OwnerActions";
@@ -13,6 +14,7 @@ interface Comment {
 }
 
 interface CommentSectionProps {
+  postId: string;
   comments: Comment[];
   commentInput: string;
   onCommentChange: (value: string) => void;
@@ -23,6 +25,7 @@ interface CommentSectionProps {
 }
 
 export default function CommentSection({
+  postId,
   comments,
   commentInput,
   onCommentChange,
@@ -62,14 +65,14 @@ export default function CommentSection({
 
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">
-                  {comment.username}
+                  <UserLink uid={comment.uid} name={comment.username} className="" />
                 </span>
 
                 <span className="text-xs text-gray-600">
                   {comment.time}{comment.edited && " · edited"}
                 </span>
 
-                {editingId !== comment.id && <OwnerActions {...permissionsFor(viewer, comment.uid)} isAdminAction={viewer.isAdmin && viewer.user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => onDeleteComment(comment.id)} />}
+                {editingId !== comment.id && <OwnerActions {...permissionsFor(viewer, comment.uid)} isAdminAction={viewer.isAdmin && viewer.user?.uid !== comment.uid} onEdit={() => setEditingId(comment.id)} onDelete={() => onDeleteComment(comment.id)} report={{ path: `communityPosts/${postId}/comments/${comment.id}`, author: comment.username, excerpt: comment.content, link: "/community" }} />}
               </div>
 
               {editingId === comment.id
