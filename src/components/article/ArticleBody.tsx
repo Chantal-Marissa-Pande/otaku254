@@ -19,7 +19,10 @@ const SHORTCODE = /^\[(image|trailer|watch|poll|quiz|discuss)\s*:\s*([\s\S]*?)\]
 const NUMBERED = /^\d{1,2}[.)]\s+\S/;
 
 function isHeading(block: string) {
-  return !block.includes("\n") && block.length <= 80 && !/[.!?:,;\]]$/.test(block) && !block.startsWith("[");
+  if (block.includes("\n") || block.length > 80 || block.startsWith("[")) return false;
+  // Numbered list items like "8. Haikyu!!" are headings even with ! or ? at the end.
+  if (/^\d{1,2}[.)]\s+\S/.test(block) && block.length <= 60 && !/[.:,;]$/.test(block)) return true;
+  return !/[.!?:,;\]]$/.test(block);
 }
 
 type Status = "watched" | "want";
